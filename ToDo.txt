@@ -1,0 +1,45 @@
+
+#################################### CHEBYSHEV #################################################
+    - The activation function used is ELU already. 
+    - Wiki datasets: Chameleon, Squirrel
+    - WebKB datasets: Cornell, Texas, Wisconsin
+    - Others datasets: Citeseer, Cora, Film, Pubmed, 
+    - Other datasets used by Joint Diffusion are: ogbn-arxiv and roman_empire
+    - Also, I am using Synthetic and Synthetic_Noise always from them. 
+    - Over QM9, the Bundle models need sheaf --> non_linear=True (False otherwise in the others).
+    
+
+- Find what is hte heterophily level in the current NBody experiment
+
+DO CHEBYSHEV FOR THESE: 
+- Synthetic: 
+    - ChebyshevSynthetic_300_FeatureNoise_3Classes, ChebyshevSynthetic_3k_FeatureNoise_3Classes, ChebyshevSynthetic_30k_FeatureNoise_3Classes --> Fig5, Fig6
+    - ChebyshevSheafsSynthetic_500_IntraInterClass --> Fig7
+    - ChebyshevSheafsSynthetic_NumNodesVSNumEdges --> Fig8
+    
+    
+
+- Make a comparison non-chebyshev and chebyshev over a dataset. Take experiment with all the hypeer-parameters equal, but with cheby having like 2 layers while the other having (2*K l) layers. Then, show convergence curves.
+    - Show time comparison also for these!!! 
+
+############################## EQUIVARIANT SHEAF NEURAL NETWORK ################################
+
+### N-BODY EXPERIMENT ###        (CODE-DONE, NEED EXPERIMENTS)
+    - Try to modify the Main and go more towards heterophily. 
+
+### QM9 EXPERIMENT ###           (CODE-DONE, NEED EXPERIMENTS)
+    - Do the Diag, Bundle, General(and the Chebyshev-related models) adaptations to the experiment.  
+        wandb sweep --project EquiSheafNN_QM9 models/tests_and_experiments/qm9/configs/qm9_sweep.yaml
+    
+
+### AUTOENCODER EXPERIMENT ###   (NOT DONE)
+    - Do the Diag, Bundle, General(and the Chebyshev-related models) adaptations to the experiment. 
+
+
+
+
+
+######################################### FUTURE WORKS #########################################
+- Do like a Resnet-like Equivariance.
+- Do other versions for PolySD, using different recurrences/polynomilas: Legendre etc...
+- Include also a version of Chebyshev using Jackson Damping. 
