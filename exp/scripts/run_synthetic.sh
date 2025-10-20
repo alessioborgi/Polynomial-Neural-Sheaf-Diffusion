@@ -1,9 +1,9 @@
 #!/bin/sh
 
 #comment or uncomment to generate new data
-rm -f ./datasets/synthetic_exp/processed/*
-rm -f ./datasets/synthetic_exp/raw/*
-rm -f ./splits/synthetic_exp_split*
+# rm -f ./datasets/synthetic_exp/processed/*
+# rm -f ./datasets/synthetic_exp/raw/*
+# rm -f ./splits/synthetic_exp_split*
 
 python -m exp.run \
     --dataset=synthetic_exp \

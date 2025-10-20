@@ -24,13 +24,4 @@ python -m exp.run \
     --weight_decay=0.005 \
     --folds=10 \
     --entity="${ENTITY}"
-    #### PARAMETERS USED FOR JOINT MODELS ####
-    # --deg_normalised=False \
-    # --dual_normalised=False \
-    # --learn_first_maps=False \
-    # --dual_linear=False \
-    # --dual_left_linear=False \
-    # --dual_right_linear=False \
-    # --second_linear=False \
-    # --node_edge_sims_time_dependent=True \
-    # --rotation_invariant_sheaf_learner=True \
+    
