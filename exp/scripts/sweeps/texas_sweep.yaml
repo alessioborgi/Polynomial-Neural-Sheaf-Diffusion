@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: texas
   model:
-    value: GeneralSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: DiagSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial
                                       #                    GeneralSheaf, DiagSheafODE, BundleSheafODE, GeneralSheafODE]
   
@@ -18,11 +18,12 @@ parameters:
 
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
-    value: Legendre             # Possible values:: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+    value: Legendre             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
                                       #                    ChebyshevType4, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
-    distribution: categorical
-    values: ["iterative", "analytic"]
+    value: analytic   # Possible values: ["iterative", "analytic"]
+    # distribution: categorical
+    # values: ["iterative", "analytic"]
   poly_layers_K:                      # Filter degree
     distribution: categorical
     values: [2, 3, 4, 5, 8, 12, 16]
@@ -100,7 +101,7 @@ parameters:
   entity:
     value: adavit  
   cuda:
-    value: 0 
+    value: 1 
 
 command:
   - ${env}

@@ -1,0 +1,238 @@
+_wandb:
+    value:
+        cli_version: 0.22.0
+        e:
+            w1e95x7mguei9vtyoe4iv5nqk1a64xf3:
+                args:
+                    - --add_hp=1
+                    - --add_lp=0
+                    - --cuda=0
+                    - --d=4
+                    - --dataset=texas
+                    - --deg_normalised=False
+                    - --dropout=0.2
+                    - --early_stopping=200
+                    - --edge_weights=True
+                    - --entity=adavit
+                    - --epochs=500
+                    - --folds=10
+                    - --hidden_channels=32
+                    - --input_dropout=0.1
+                    - --lambda_max_choice=iterative
+                    - --layers=5
+                    - --left_weights=True
+                    - --lr=0.02
+                    - --model=DiagSheafPolynomial
+                    - --normalised=True
+                    - --orth=householder
+                    - --poly_layers_K=12
+                    - --polynomial_type=Legendre
+                    - --right_weights=True
+                    - --sheaf_decay=0.0004747157650308996
+                    - --sparse_learner=True
+                    - --use_act=True
+                    - --weight_decay=0.0005406724946393272
+                codePath: exp/run.py
+                codePathLocal: exp/run.py
+                cpu_count: 64
+                cpu_count_logical: 128
+                cudaVersion: "13.0"
+                disk:
+                    /:
+                        total: "4030220222464"
+                        used: "1211597451264"
+                email: alessioborgi3@gmail.com
+                executable: /opt/conda/bin/python
+                git:
+                    commit: fd18f718e1418b656cfd48f018f5455363ec2825
+                    remote: https://github.com/alessioborgi/Polynomial-Sheaf-Diffusion.git
+                gpu: NVIDIA RTX 6000 Ada Generation
+                gpu_count: 2
+                gpu_nvidia:
+                    - architecture: Ada
+                      cudaCores: 18176
+                      memoryTotal: "51527024640"
+                      name: NVIDIA RTX 6000 Ada Generation
+                      uuid: GPU-03891369-61ef-cb83-49ce-2cb4eb279786
+                    - architecture: Ada
+                      cudaCores: 18176
+                      memoryTotal: "51527024640"
+                      name: NVIDIA RTX 6000 Ada Generation
+                      uuid: GPU-a9558ac9-2dfa-bd8f-acb4-c158a380e0cc
+                host: 403a9b71d4fa
+                memory:
+                    total: "2164005584896"
+                os: Linux-6.14.0-29-generic-x86_64-with-glibc2.35
+                program: /workspace/Polynomial-Sheaf-Diffusion/exp/run.py
+                python: CPython 3.10.13
+                root: /workspace/Polynomial-Sheaf-Diffusion
+                startedAt: "2025-10-20T11:54:41.126416Z"
+                writerId: w1e95x7mguei9vtyoe4iv5nqk1a64xf3
+        m: []
+        python_version: 3.10.13
+        t:
+            "1":
+                - 1
+                - 77
+            "2":
+                - 1
+                - 77
+            "3":
+                - 2
+                - 14
+                - 16
+                - 61
+            "4": 3.10.13
+            "5": 0.22.0
+            "12": 0.22.0
+            "13": linux-x86_64
+add_hp:
+    value: 1
+add_lp:
+    value: 0
+adjoint:
+    value: false
+adjoint_method:
+    value: adaptive_heun
+adjoint_step_size:
+    value: 1
+chebyshev_layers_K:
+    value: 3
+classes_corr:
+    value: null
+cuda:
+    value: 0
+d:
+    value: 4
+dataset:
+    value: texas
+deg_normalised:
+    value: false
+device:
+    value: cuda:0
+dropout:
+    value: 0.2
+early_stopping:
+    value: 200
+earlystopxT:
+    value: 3
+edge_noise:
+    value: 0.05
+edge_weights:
+    value: true
+ellipsoid_radius:
+    value: 1
+ellipsoids:
+    value: true
+entity:
+    value: adavit
+epochs:
+    value: 500
+evectors:
+    value: 0
+feat_noise:
+    value: 0.25
+folds:
+    value: 10
+gegenbauer_lambda:
+    value: 1
+graph_size:
+    value: 183
+het_coef:
+    value: 0.9
+hidden_channels:
+    value: 32
+input_dim:
+    value: 1703
+input_dropout:
+    value: 0.1
+int_method:
+    value: null
+jacobi_alpha:
+    value: 0
+jacobi_beta:
+    value: 0
+just_add_noise:
+    value: false
+lambda_max_choice:
+    value: iterative
+layers:
+    value: 5
+left_weights:
+    value: true
+linear:
+    value: false
+lr:
+    value: 0.02
+maps_lr:
+    value: null
+max_iters:
+    value: 100
+max_nfe:
+    value: 1000
+max_t:
+    value: 1
+max_test_steps:
+    value: 100
+min_acc:
+    value: 0
+model:
+    value: DiagSheafPolynomial
+new_synth_data:
+    value: false
+new_synth_edges:
+    value: false
+no_early:
+    value: false
+node_degree:
+    value: 10
+node_edge_sims_time_dependent:
+    value: false
+normalised:
+    value: true
+num_classes:
+    value: 2
+num_feats:
+    value: 10
+num_nodes:
+    value: 200
+orth:
+    value: householder
+output_dim:
+    value: 5
+poly_layers_K:
+    value: 12
+polynomial_type:
+    value: Legendre
+right_weights:
+    value: true
+rotation_invariant_sheaf_learner:
+    value: false
+second_linear:
+    value: false
+seed:
+    value: 43
+sha:
+    value: fd18f718e1418b656cfd48f018f5455363ec2825
+sheaf_act:
+    value: tanh
+sheaf_decay:
+    value: 0.0004747157650308996
+sparse_learner:
+    value: true
+step_size:
+    value: 1
+stop_strategy:
+    value: loss
+tol_scale:
+    value: 1
+tol_scale_adjoint:
+    value: 1
+use_act:
+    value: true
+use_embedding:
+    value: true
+use_epsilons:
+    value: true
+weight_decay:
+    value: 0.0005406724946393272

@@ -52,16 +52,16 @@ class DiscreteDiagSheafDiffusion(SheafDiffusion):
                 self.sheaf_learners.append(LocalConcatSheafLearnerVariant(self.final_d,
                     self.hidden_channels, out_shape=(self.d,), sheaf_act=self.sheaf_act))
                 
-            elif self.rotation_learner:
-                # Rotation-Invariant: Learns per-edge diagonal maps via RotationInvariantSheafLearner.
-                self.sheaf_learners.append(RotationInvariantSheafLearner(self.d,
-                                                                          self.hidden_channels,
-                                                                          self.edge_index,
-                                                                          self.graph_size,
-                                                                          time_dep=self.time_dep,
-                                                                          out_shape=(self.d,),
-                                                                          transform = torch.diag,
-                                                                          sheaf_act=self.sheaf_act))
+            # elif self.rotation_learner:
+            #     # Rotation-Invariant: Learns per-edge diagonal maps via RotationInvariantSheafLearner.
+            #     self.sheaf_learners.append(RotationInvariantSheafLearner(self.d,
+            #                                                               self.hidden_channels,
+            #                                                               self.edge_index,
+            #                                                               self.graph_size,
+            #                                                               time_dep=self.time_dep,
+            #                                                               out_shape=(self.d,),
+            #                                                               transform = torch.diag,
+            #                                                               sheaf_act=self.sheaf_act))
             else:
                 # Default: Learns per-edge diagonal maps via LocalConcatSheafLearner (concatenation+linear).
                 self.sheaf_learners.append(LocalConcatSheafLearner(
@@ -203,18 +203,18 @@ class DiscreteBundleSheafDiffusion(SheafDiffusion):
                 self.sheaf_learners.append(LocalConcatSheafLearnerVariant(self.final_d,
                     self.hidden_channels, out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act))
             
-            elif self.rotation_learner:
-                # Rotation-Invariant: Learns per-edge bundle-sheaf maps via RotationInvariantSheafLearner.
-                # It predicts a parameter vector which is turned into an orthogonal matrix via the chosen orthogonal transform,
-                # ensuring the learned connection lie in O(d).
-                self.sheaf_learners.append(RotationInvariantSheafLearner(self.d,
-                                                                          self.hidden_channels,
-                                                                          self.edge_index,
-                                                                          self.graph_size,
-                                                                          time_dep=self.time_dep,
-                                                                          transform = Orthogonal(d=self.d, orthogonal_map=self.orth_trans),
-                                                                          out_shape=(self.get_param_size(),),
-                                                                          sheaf_act=self.sheaf_act))
+            # elif self.rotation_learner:
+            #     # Rotation-Invariant: Learns per-edge bundle-sheaf maps via RotationInvariantSheafLearner.
+            #     # It predicts a parameter vector which is turned into an orthogonal matrix via the chosen orthogonal transform,
+            #     # ensuring the learned connection lie in O(d).
+            #     self.sheaf_learners.append(RotationInvariantSheafLearner(self.d,
+            #                                                               self.hidden_channels,
+            #                                                               self.edge_index,
+            #                                                               self.graph_size,
+            #                                                               time_dep=self.time_dep,
+            #                                                               transform = Orthogonal(d=self.d, orthogonal_map=self.orth_trans),
+            #                                                               out_shape=(self.get_param_size(),),
+            #                                                               sheaf_act=self.sheaf_act))
             else:
                 # Default: Learns per-edge bundle-sheaf maps via LocalConcatSheafLearner (concatenation+linear).
                 # It is a simple linear concatenation of endpoint features, followed by activation, to predict each edge’s connection parameters.
@@ -358,14 +358,14 @@ class DiscreteGeneralSheafDiffusion(SheafDiffusion):
                     self.hidden_channels, out_shape=(self.d, self.d), sheaf_act=self.sheaf_act))
             # Rotation-Invariant: Learns per-edge sheaf-maps via RotationInvariantSheafLearner.
             # It predicts a parameter vector which is turned into an orthogonal d×d (but here only if you set it to produce full maps).      
-            elif self.rotation_learner:
-                self.sheaf_learners.append(RotationInvariantSheafLearner(self.d,
-                                                                          self.hidden_channels,
-                                                                          self.edge_index,
-                                                                          self.graph_size,
-                                                                          time_dep=self.time_dep,
-                                                                          out_shape=(self.d,self.d),
-                                                                          sheaf_act=self.sheaf_act))
+            # elif self.rotation_learner:
+            #     self.sheaf_learners.append(RotationInvariantSheafLearner(self.d,
+            #                                                               self.hidden_channels,
+            #                                                               self.edge_index,
+            #                                                               self.graph_size,
+            #                                                               time_dep=self.time_dep,
+            #                                                               out_shape=(self.d,self.d),
+            #                                                               sheaf_act=self.sheaf_act))
             # Default: Learns per-edge sheaf-maps via LocalConcatSheafLearner (concatenation+linear).
             # It does a simple concatenation+linear to directly output each d×d map.
             else:
@@ -584,18 +584,18 @@ class DiscreteDiagSheafDiffusionChebyshev(SheafDiffusion):
                                                    out_shape=(self.d,),
                                                    sheaf_act=self.sheaf_act)
                 )
-            elif self.rotation_learner:
-                # Rotation-Invariant: Learns per-edge diagonal maps via RotationInvariantSheafLearner.
-                self.sheaf_learners.append(
-                    RotationInvariantSheafLearner(
-                        self.d, self.hidden_channels,
-                        self.edge_index, self.graph_size,
-                        time_dep=self.time_dep,
-                        out_shape=(self.d,),
-                        transform=torch.diag,
-                        sheaf_act=self.sheaf_act
-                    )
-                )
+            # elif self.rotation_learner:
+            #     # Rotation-Invariant: Learns per-edge diagonal maps via RotationInvariantSheafLearner.
+            #     self.sheaf_learners.append(
+            #         RotationInvariantSheafLearner(
+            #             self.d, self.hidden_channels,
+            #             self.edge_index, self.graph_size,
+            #             time_dep=self.time_dep,
+            #             out_shape=(self.d,),
+            #             transform=torch.diag,
+            #             sheaf_act=self.sheaf_act
+            #         )
+            #     )
             else:
                 # Default: Learns per-edge diagonal maps via LocalConcatSheafLearner (concatenation+linear).
                 self.sheaf_learners.append(
@@ -774,13 +774,13 @@ class DiscreteBundleSheafDiffusionChebyshev(SheafDiffusion):
                     LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
                                                    out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
                 )
-            elif self.rotation_learner:
-                self.sheaf_learners.append(
-                    RotationInvariantSheafLearner(self.d, self.hidden_channels, self.edge_index, self.graph_size,
-                                                  time_dep=self.time_dep,
-                                                  transform=Orthogonal(d=self.d, orthogonal_map=self.orth_trans),
-                                                  out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
-                )
+            # elif self.rotation_learner:
+            #     self.sheaf_learners.append(
+            #         RotationInvariantSheafLearner(self.d, self.hidden_channels, self.edge_index, self.graph_size,
+            #                                       time_dep=self.time_dep,
+            #                                       transform=Orthogonal(d=self.d, orthogonal_map=self.orth_trans),
+            #                                       out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
+            #     )
             else:
                 self.sheaf_learners.append(
                     LocalConcatSheafLearner(self.hidden_dim,
@@ -987,14 +987,14 @@ class DiscreteGeneralSheafDiffusionChebyshev(SheafDiffusion):
                     LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
                                                    out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
                 )
-            elif self.rotation_learner:
-                self.sheaf_learners.append(
-                    RotationInvariantSheafLearner(self.d, self.hidden_channels,
-                                                  self.edge_index, self.graph_size,
-                                                  time_dep=self.time_dep,
-                                                  out_shape=(self.d, self.d),
-                                                  sheaf_act=self.sheaf_act)
-                )
+            # elif self.rotation_learner:
+            #     self.sheaf_learners.append(
+            #         RotationInvariantSheafLearner(self.d, self.hidden_channels,
+            #                                       self.edge_index, self.graph_size,
+            #                                       time_dep=self.time_dep,
+            #                                       out_shape=(self.d, self.d),
+            #                                       sheaf_act=self.sheaf_act)
+            #     )
             else:
                 self.sheaf_learners.append(
                     LocalConcatSheafLearner(self.hidden_dim,
@@ -1235,15 +1235,15 @@ class DiscreteDiagSheafDiffusionPolynomial(SheafDiffusion):
                                                    out_shape=(self.d,),
                                                    sheaf_act=self.sheaf_act)
                 )
-            elif self.rotation_learner:
-                self.sheaf_learners.append(
-                    RotationInvariantSheafLearner(self.d, self.hidden_channels,
-                                                  self.edge_index, self.graph_size,
-                                                  time_dep=self.time_dep,
-                                                  out_shape=(self.d,),
-                                                  transform=torch.diag,
-                                                  sheaf_act=self.sheaf_act)
-                )
+            # elif self.rotation_learner:
+            #     self.sheaf_learners.append(
+            #         RotationInvariantSheafLearner(self.d, self.hidden_channels,
+            #                                       self.edge_index, self.graph_size,
+            #                                       time_dep=self.time_dep,
+            #                                       out_shape=(self.d,),
+            #                                       transform=torch.diag,
+            #                                       sheaf_act=self.sheaf_act)
+            #     )
             else:
                 self.sheaf_learners.append(
                     LocalConcatSheafLearner(self.hidden_dim,
@@ -1557,13 +1557,13 @@ class DiscreteBundleSheafDiffusionPolynomial(SheafDiffusion):
                     LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
                                                    out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
                 )
-            elif self.rotation_learner:
-                self.sheaf_learners.append(
-                    RotationInvariantSheafLearner(self.d, self.hidden_channels, self.edge_index, self.graph_size,
-                                                  time_dep=self.time_dep,
-                                                  transform=Orthogonal(d=self.d, orthogonal_map=self.orth_trans),
-                                                  out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
-                )
+            # elif self.rotation_learner:
+            #     self.sheaf_learners.append(
+            #         RotationInvariantSheafLearner(self.d, self.hidden_channels, self.edge_index, self.graph_size,
+            #                                       time_dep=self.time_dep,
+            #                                       transform=Orthogonal(d=self.d, orthogonal_map=self.orth_trans),
+            #                                       out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
+            #     )
             else:
                 self.sheaf_learners.append(
                     LocalConcatSheafLearner(self.hidden_dim,
@@ -1909,14 +1909,14 @@ class DiscreteGeneralSheafDiffusionPolynomial(SheafDiffusion):
                     LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
                                                    out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
                 )
-            elif self.rotation_learner:
-                self.sheaf_learners.append(
-                    RotationInvariantSheafLearner(self.d, self.hidden_channels,
-                                                  self.edge_index, self.graph_size,
-                                                  time_dep=self.time_dep,
-                                                  out_shape=(self.d, self.d),
-                                                  sheaf_act=self.sheaf_act)
-                )
+            # elif self.rotation_learner:
+            #     self.sheaf_learners.append(
+            #         RotationInvariantSheafLearner(self.d, self.hidden_channels,
+            #                                       self.edge_index, self.graph_size,
+            #                                       time_dep=self.time_dep,
+            #                                       out_shape=(self.d, self.d),
+            #                                       sheaf_act=self.sheaf_act)
+            #     )
             else:
                 self.sheaf_learners.append(
                     LocalConcatSheafLearner(self.hidden_dim,
