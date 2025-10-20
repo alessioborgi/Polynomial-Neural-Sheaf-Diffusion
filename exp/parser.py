@@ -140,5 +140,7 @@ def get_parser():
     parser.add_argument("--ellipsoid_radius", type=float, default=1)
     parser.add_argument("--just_add_noise", type=str2bool, default=False)
     parser.add_argument("--ellipsoids", type=str2bool, default=True)
+    parser.add_argument("--rotation_invariant_sheaf_learner", type=str2bool, default=False, help="Use the RotationInvariantSheafLearner (O(d) maps).")
+    parser.add_argument("--node_edge_sims_time_dependent", type=str2bool, default=False, help="Make node-edge similarity features time-dependent for the rotation-invariant learner.")
 
     return parser

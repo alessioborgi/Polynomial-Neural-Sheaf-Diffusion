@@ -10,20 +10,10 @@ from typing import Optional
 from torch import nn
 from models.sheaf_base import SheafDiffusion
 from models import laplacian_builders as lb
-from models.sheaf_models import LocalConcatSheafLearner, EdgeWeightLearner, LocalConcatSheafLearnerVariant, OpinionDynamicsFixedSheaf, OpinionDynamicsSheafInitLearner, RotationInvariantSheafLearner
+from models.sheaf_models import LocalConcatSheafLearner, EdgeWeightLearner, LocalConcatSheafLearnerVariant, RotationInvariantSheafLearner
 from lib import laplace as lap
 from models.orthogonal import Orthogonal
 
-from models.equivariant_linear import EquivariantFiberLinear
-from models.sheaf_models import (
-    EquivariantDiagonalSheafLearner,
-    EquivariantGeneralSheafLearner,
-    ENDiagSheafLearner,      # uses r^2
-    ENBundleSheafLearner,    # Householder from r̂
-    ENGeneralSheafLearner,   # a(r^2)P + b(r^2)(I-P)
-    ENEdgeWeightLearner,     
-
-)
  
 
 

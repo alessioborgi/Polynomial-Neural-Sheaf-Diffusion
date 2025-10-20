@@ -1,0 +1,13 @@
+  0%|                                                                                                                                     | 0/10 [00:00<?, ?it/s]
+Traceback (most recent call last):
+  File "/workspace/Polynomial-Sheaf-Diffusion/exp/run.py", line 214, in <module>
+    test_acc, best_val_acc, keep_running = run_exp(wandb.config, dataset, model_cls, fold)
+  File "/workspace/Polynomial-Sheaf-Diffusion/exp/run.py", line 86, in run_exp
+    model = model_cls(data.edge_index, args).to(args['device'])
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/disc_models.py", line 1167, in __init__
+    super().__init__(edge_index, args)
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/sheaf_base.py", line 68, in __init__
+    self.sheaf_dropout = self.dropout if not self.rotation_learner else pow(self.dropout/self.d,0.5)
+  File "/opt/conda/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1688, in __getattr__
+    raise AttributeError(f"'{type(self).__name__}' object has no attribute '{name}'")
+AttributeError: 'DiscreteDiagSheafDiffusionPolynomial' object has no attribute 'rotation_learner'
