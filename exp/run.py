@@ -20,19 +20,12 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from exp.parser import get_parser
 from models.positional_encodings import append_top_k_evectors
 from models.cont_models import DiagSheafDiffusion, BundleSheafDiffusion, GeneralSheafDiffusion
-from models.disc_models import DiscreteDiagSheafDiffusion, DiscreteBundleSheafDiffusion, DiscreteGeneralSheafDiffusion, DiscreteDiagSheafDiffusionChebyshev, DiscreteBundleSheafDiffusionChebyshev, DiscreteGeneralSheafDiffusionChebyshev, \
-        DiscreteJointSheafDiffusionParams, DiscreteJointSheafVanillaDiffusion, DiscreteVanillaDiffusion, DiscreteVanillaDiffusionAlt, DiscreteJointSheafDiffusionParamsAlt, \
-        EquivariantDiscreteDiagSheafDiffusion, EquivariantDiscreteBundleSheafDiffusion, EquivariantDiscreteGeneralSheafDiffusion, EquivariantDiscreteDiagSheafDiffusionChebyshev
-        
+from models.disc_models import (
+    DiscreteDiagSheafDiffusion, DiscreteBundleSheafDiffusion, DiscreteGeneralSheafDiffusion,
+    DiscreteDiagSheafDiffusionPolynomial, DiscreteBundleSheafDiffusionPolynomial, DiscreteGeneralSheafDiffusionPolynomial
+)
 from utils.heterophilic import get_dataset, get_synthetic_dataset, get_fixed_splits
 
-
-def precompute_sheaf_mappings(data, d, args):
-    diff_model = DiscreteJointSheafVanillaDiffusion(data.edge_index,args)
-    U, S, V = torch.pca_lowrank(data.x)
-    x_d = torch.matmul(data.x, V[:,0:d])
-    sheaf_init = diff_model(x_d)
-    return sheaf_init
 
 def reset_wandb_env():
     exclude = {
@@ -52,7 +45,6 @@ def train(model, optimizer, data):
     nll = F.nll_loss(out, data.y[data.train_mask])
     loss = nll
     loss.backward()
-
     optimizer.step()
     del out
 
@@ -64,72 +56,64 @@ def test(model, data):
         for _, mask in data('train_mask', 'val_mask', 'test_mask'):
             pred = logits[mask].max(1)[1]
             acc = pred.eq(data.y[mask]).sum().item() / mask.sum().item()
-
             loss = F.nll_loss(logits[mask], data.y[mask])
-
             preds.append(pred.detach().cpu())
             accs.append(acc)
             losses.append(loss.detach().cpu())
         return accs, preds, losses
 
 
-def generate_splits(data,train = 0.6, val = 0.2):
+def generate_splits(data, train=0.6, val=0.2):
     n = data.x.shape[0]
     masks = torch.randperm(n)
-    train_index = int(train*n)
-    val_index = train_index + int(val*n)
+    train_index = int(train * n)
+    val_index = train_index + int(val * n)
     train_mask = np.full(n, False)
-    val_mask = np.full(n,False)
-    test_mask = np.full(n,False)
+    val_mask = np.full(n, False)
+    test_mask = np.full(n, False)
     train_mask[masks[0:train_index]] = True
     val_mask[masks[train_index:val_index]] = True
     test_mask[masks[val_index:]] = True
-    return Data(x = data.x, edge_index = data.edge_index, y = data.y, train_mask = train_mask, val_mask = val_mask, test_mask = test_mask)
+    return Data(x=data.x, edge_index=data.edge_index, y=data.y,
+                train_mask=train_mask, val_mask=val_mask, test_mask=test_mask)
+
 
 def run_exp(args, dataset, model_cls, fold):
     data = dataset[0]
     data = get_fixed_splits(data, args['dataset'], fold)
     data = data.to(args['device'])
-   
-    if model_cls == DiscreteJointSheafDiffusionParams:
-        sheaf_init = precompute_sheaf_mappings(data,args['d'],args) if args['sheaf_init'] == True else []
-        model = model_cls(data.edge_index, args,sheaf_init=sheaf_init)
-    else:
-        model = model_cls(data.edge_index, args)
-    model = model.to(args['device'])
+
+    model = model_cls(data.edge_index, args).to(args['device'])
 
     sheaf_learner_params, other_params = model.grouped_parameters()
     optimizer = torch.optim.Adam([
-        {'params': sheaf_learner_params, 'weight_decay': args['sheaf_decay'], 
+        {'params': sheaf_learner_params, 'weight_decay': args['sheaf_decay'],
          'lr': args['maps_lr'] if args['maps_lr'] is not None else args['lr']},
-        {'params': other_params, 'weight_decay': args['weight_decay'], 'lr': args['lr']}])
+        {'params': other_params, 'weight_decay': args['weight_decay'], 'lr': args['lr']}
+    ])
 
     epoch = 0
     best_val_acc = test_acc = 0
     best_val_loss = float('inf')
-    val_loss_history = []
-    val_acc_history = []
     best_epoch = 0
     bad_counter = 0
 
     for epoch in range(args['epochs']):
         train(model, optimizer, data)
+        [train_acc, val_acc, tmp_test_acc], preds, [train_loss, val_loss, tmp_test_loss] = test(model, data)
 
-        [train_acc, val_acc, tmp_test_acc], preds, [
-            train_loss, val_loss, tmp_test_loss] = test(model, data)
         if fold == 0:
-            res_dict = {
+            wandb.log({
                 f'fold{fold}_train_acc': train_acc,
                 f'fold{fold}_train_loss': train_loss,
                 f'fold{fold}_val_acc': val_acc,
                 f'fold{fold}_val_loss': val_loss,
                 f'fold{fold}_tmp_test_acc': tmp_test_acc,
                 f'fold{fold}_tmp_test_loss': tmp_test_loss,
-            }
-            wandb.log(res_dict, step=epoch)
+            }, step=epoch)
 
-        new_best_trigger = val_acc > best_val_acc if args['stop_strategy'] == 'acc' else val_loss < best_val_loss
-        if new_best_trigger:
+        new_best = val_acc > best_val_acc if args['stop_strategy'] == 'acc' else val_loss < best_val_loss
+        if new_best:
             best_val_acc = val_acc
             best_val_loss = val_loss
             test_acc = tmp_test_acc
@@ -157,13 +141,9 @@ def run_exp(args, dataset, model_cls, fold):
         with np.printoptions(precision=3, suppress=True):
             for i in range(0, args['layers']):
                 print(f"Epsilons {i}: {model.epsilons[i].detach().cpu().numpy().flatten()}")
-            if model_cls == DiscreteJointSheafDiffusionParams:
-                for i in range(0,args['layers']-1):
-                    print(f"DualEpsilons {i}: {model.dual_epsilons[i].detach().cpu().numpy().flatten()}")
 
     wandb.log({'best_test_acc': test_acc, 'best_val_acc': best_val_acc, 'best_epoch': best_epoch})
-    keep_running = False if test_acc < args['min_acc'] else True
-
+    keep_running = test_acc >= args['min_acc']
     return test_acc, best_val_acc, keep_running
 
 
@@ -174,6 +154,7 @@ if __name__ == '__main__':
     repo = git.Repo(search_parent_directories=True)
     sha = repo.head.object.hexsha
 
+    # ---------------- Model routing ----------------
     if args.model == 'DiagSheafODE':
         model_cls = DiagSheafDiffusion
     elif args.model == 'BundleSheafODE':
@@ -186,47 +167,20 @@ if __name__ == '__main__':
         model_cls = DiscreteBundleSheafDiffusion
     elif args.model == 'GeneralSheaf':
         model_cls = DiscreteGeneralSheafDiffusion
-    
-    ########## Experimental Models ##########
-    elif args.model == 'DiagSheafChebyshev':
-        model_cls = DiscreteDiagSheafDiffusionChebyshev
-
-    elif args.model == 'BundleSheafChebyshev':
-        model_cls = DiscreteBundleSheafDiffusionChebyshev
-    
-    elif args.model == 'GeneralSheafChebyshev':
-        model_cls = DiscreteGeneralSheafDiffusionChebyshev
-    ########## Equivariant Models ##########
-    elif args.model == 'EquivariantDiagSheaf':
-        model_cls = EquivariantDiscreteDiagSheafDiffusion
-    elif args.model == 'EquivariantBundleSheaf':
-        model_cls = EquivariantDiscreteBundleSheafDiffusion
-    elif args.model == 'EquivariantGeneralSheaf':
-        model_cls = EquivariantDiscreteGeneralSheafDiffusion
-    elif args.model == 'EquivariantDiagSheafChebyshev':
-        model_cls = EquivariantDiscreteDiagSheafDiffusionChebyshev
-
-    ########## Joint Models ##########    
-    elif args.model == 'JointSheafParams':
-        model_cls = DiscreteJointSheafDiffusionParams
-    elif args.model == 'JointSheafParamsAlt':
-        model_cls = DiscreteJointSheafDiffusionParamsAlt
-    elif args.model == 'JointSheafVanilla':
-        model_cls = DiscreteJointSheafVanillaDiffusion
-    elif args.model == 'VanillaSheaf':
-        model_cls = DiscreteVanillaDiffusion
-    elif args.model == 'ConvSheaf':
-        model_cls = DiscreteVanillaDiffusionAlt
+    elif args.model == 'DiagSheafPolynomial':
+        model_cls = DiscreteDiagSheafDiffusionPolynomial
+    elif args.model == 'BundleSheafPolynomial':
+        model_cls = DiscreteBundleSheafDiffusionPolynomial
+    elif args.model == 'GeneralSheafPolynomial':
+        model_cls = DiscreteGeneralSheafDiffusionPolynomial
     else:
         raise ValueError(f'Unknown model {args.model}')
 
-
     if args.dataset == "synthetic_exp":
         dataset = get_synthetic_dataset(args.dataset, args)
-    else: 
+    else:
         dataset = get_dataset(args.dataset)
-        
-    #doesn't work for synthetic data????
+
     if args.evectors > 0:
         dataset = append_top_k_evectors(dataset, args.evectors)
 
@@ -234,10 +188,9 @@ if __name__ == '__main__':
     args.sha = sha
     args.graph_size = dataset[0].x.size(0)
     args.input_dim = dataset[0].x.shape[1]
-    # For the synthetic experiments
     try:
         args.output_dim = dataset.num_classes
-    except: 
+    except:
         args.output_dim = torch.unique(dataset[0].y).shape[0]
     args.device = torch.device(f'cuda:{args.cuda}' if torch.cuda.is_available() else 'cpu')
     assert args.normalised or args.deg_normalised
@@ -256,7 +209,7 @@ if __name__ == '__main__':
     print(args)
 
     wandb.init(project="Chameleon_BestResults_PolySD_vs_Standard", config=vars(args), entity=args.entity)
-    
+
     for fold in tqdm(range(args.folds)):
         test_acc, best_val_acc, keep_running = run_exp(wandb.config, dataset, model_cls, fold)
         results.append([test_acc, best_val_acc])
@@ -273,8 +226,6 @@ if __name__ == '__main__':
     model_name = args.model if args.evectors == 0 else f"{args.model}+LP{args.evectors}"
     print(f'{model_name} on {args.dataset} | SHA: {sha}')
     print(f'Test acc: {test_acc_mean:.4f} +/- {test_acc_std:.4f} | Val acc: {val_acc_mean:.4f}')
-
-
 
 
 
