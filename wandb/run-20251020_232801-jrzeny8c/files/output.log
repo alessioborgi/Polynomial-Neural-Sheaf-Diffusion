@@ -1,0 +1,91 @@
+ 30%|█████████████████████████████████████▌                                                                                       | 3/10 [00:35<01:25, 12.24s/it]
+Fold 0 | Epochs: 302 | Best epoch: 102
+Test acc: 0.9211
+Best val acc: 0.8611
+Laplacian 0: Max: 0.3137, Min: -0.3139, Avg: -0.0092, Abs avg: 0.0615
+Laplacian 1: Max: 0.2282, Min: -0.2865, Avg: 0.0039, Abs avg: 0.0447
+Laplacian 2: Max: 1.5470, Min: -1.6254, Avg: -0.0793, Abs avg: 0.5490
+Epsilons 0: [0.587 0.809 0.713]
+Epsilons 1: [0.68  0.81  0.719]
+Epsilons 2: [0.705 0.835 0.738]
+Fold 1 | Epochs: 274 | Best epoch: 74
+Test acc: 0.7895
+Best val acc: 0.9722
+Laplacian 0: Max: 1.2334, Min: -0.9603, Avg: 0.0077, Abs avg: 0.3657
+Laplacian 1: Max: 1.2996, Min: -1.3753, Avg: -0.0393, Abs avg: 0.4853
+Laplacian 2: Max: 1.1986, Min: -1.9991, Avg: -0.7656, Abs avg: 1.0030
+Epsilons 0: [0.711 0.732 0.524]
+Epsilons 1: [0.779 0.82  0.547]
+Epsilons 2: [0.78  0.76  0.514]
+Fold 2 | Epochs: 378 | Best epoch: 178
+Test acc: 0.8421
+Best val acc: 1.0000
+Laplacian 0: Max: 0.1827, Min: -1.0792, Avg: -0.2539, Abs avg: 0.2580
+Laplacian 1: Max: 0.7001, Min: -1.7360, Avg: -0.4363, Abs avg: 0.4600
+Laplacian 2: Max: 1.8471, Min: -1.9641, Avg: -0.3482, Abs avg: 0.8559
+Epsilons 0: [0.674 0.728 0.194]
+Epsilons 1: [0.77  0.759 0.23 ]
+Epsilons 2: [0.753 0.814 0.222]
+Fold 3 | Epochs: 217 | Best epoch: 17
+Test acc: 0.8421
+Best val acc: 0.8056
+Laplacian 0: Max: 0.4225, Min: -0.7882, Avg: -0.1119, Abs avg: 0.1318
+Laplacian 1: Max: 0.3152, Min: -1.2500, Avg: -0.4810, Abs avg: 0.4846
+Laplacian 2: Max: 1.9532, Min: -1.9986, Avg: -0.1070, Abs avg: 0.8180
+Epsilons 0: [0.743 0.602 0.641]
+Epsilons 1: [0.771 0.643 0.633]
+Epsilons 2: [0.782 0.658 0.611]
+Fold 4 | Epochs: 279 | Best epoch: 79
+Test acc: 0.8947
+Best val acc: 0.8333
+Laplacian 0: Max: 0.2634, Min: -0.3308, Avg: -0.0021, Abs avg: 0.1195
+Laplacian 1: Max: 1.0033, Min: -1.2564, Avg: -0.0782, Abs avg: 0.6558
+Laplacian 2: Max: 1.9956, Min: -1.9993, Avg: -0.0000, Abs avg: 1.8923
+Epsilons 0: [0.853 0.863 0.464]
+Epsilons 1: [0.873 0.858 0.463]
+Epsilons 2: [0.899 0.828 0.499]
+Fold 5 | Epochs: 355 | Best epoch: 155
+Test acc: 0.8684
+Best val acc: 1.0000
+Laplacian 0: Max: 0.3236, Min: -0.6311, Avg: -0.1309, Abs avg: 0.1533
+Laplacian 1: Max: 0.8291, Min: -1.9233, Avg: -0.5986, Abs avg: 0.6297
+Laplacian 2: Max: 1.9049, Min: -1.9998, Avg: -0.4734, Abs avg: 1.0770
+Epsilons 0: [0.901 0.403 0.684]
+Epsilons 1: [0.936 0.463 0.64 ]
+Epsilons 2: [0.951 0.456 0.593]
+Fold 6 | Epochs: 388 | Best epoch: 188
+Test acc: 0.8684
+Best val acc: 0.9722
+Laplacian 0: Max: 0.0002, Min: -0.3684, Avg: -0.1322, Abs avg: 0.1322
+Laplacian 1: Max: -0.2163, Min: -1.9494, Avg: -1.2528, Abs avg: 1.2528
+Laplacian 2: Max: 1.6189, Min: -1.9809, Avg: -0.7698, Abs avg: 0.8684
+Epsilons 0: [0.984 0.956 0.058]
+Epsilons 1: [1.062 0.977 0.193]
+Epsilons 2: [1.032 0.972 0.264]
+Fold 7 | Epochs: 327 | Best epoch: 127
+Test acc: 0.9737
+Best val acc: 0.8889
+Laplacian 0: Max: 0.0484, Min: -0.0341, Avg: -0.0020, Abs avg: 0.0071
+Laplacian 1: Max: 0.5010, Min: -1.1932, Avg: -0.1616, Abs avg: 0.1775
+Laplacian 2: Max: 1.6306, Min: -1.5735, Avg: -0.0284, Abs avg: 0.5716
+Epsilons 0: [0.952 0.747 0.529]
+Epsilons 1: [0.946 0.826 0.521]
+Epsilons 2: [0.98  0.847 0.587]
+Fold 8 | Epochs: 216 | Best epoch: 16
+Test acc: 0.6316
+Best val acc: 0.6667
+Laplacian 0: Max: 0.5064, Min: -0.5836, Avg: -0.0046, Abs avg: 0.2375
+Laplacian 1: Max: 1.6301, Min: -1.9665, Avg: -0.2952, Abs avg: 0.9509
+Laplacian 2: Max: 0.0455, Min: -2.0000, Avg: -1.7360, Abs avg: 1.7362
+Epsilons 0: [0.619 0.797 0.464]
+Epsilons 1: [0.625 0.792 0.515]
+Epsilons 2: [0.729 0.773 0.382]
+Fold 9 | Epochs: 364 | Best epoch: 164
+Test acc: 0.8421
+Best val acc: 0.9167
+Laplacian 0: Max: 0.2048, Min: -0.7429, Avg: -0.1617, Abs avg: 0.1753
+Laplacian 1: Max: 1.9997, Min: -2.0000, Avg: -0.0009, Abs avg: 1.9726
+Laplacian 2: Max: 2.0000, Min: -2.0000, Avg: -0.0044, Abs avg: 1.9813
+Epsilons 0: [0.854 0.994 0.25 ]
+Epsilons 1: [0.834 1.017 0.198]
+Epsilons 2: [ 0.853  1.043 -0.004]
