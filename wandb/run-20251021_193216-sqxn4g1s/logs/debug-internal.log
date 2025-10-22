@@ -1,0 +1,13 @@
+{"time":"2025-10-21T19:32:16.812004797Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-21T19:32:17.11966979Z","level":"INFO","msg":"stream: created new stream","id":"sqxn4g1s"}
+{"time":"2025-10-21T19:32:17.119762207Z","level":"INFO","msg":"stream: started","id":"sqxn4g1s"}
+{"time":"2025-10-21T19:32:17.119800348Z","level":"INFO","msg":"sender: started","stream_id":"sqxn4g1s"}
+{"time":"2025-10-21T19:32:17.119805512Z","level":"INFO","msg":"handler: started","stream_id":"sqxn4g1s"}
+{"time":"2025-10-21T19:32:17.119918815Z","level":"INFO","msg":"writer: started","stream_id":"sqxn4g1s"}
+{"time":"2025-10-21T19:32:47.343398238Z","level":"INFO","msg":"api: retrying error","error":"Post \"https://api.wandb.ai/graphql\": net/http: request canceled (Client.Timeout exceeded while awaiting headers)"}
+{"time":"2025-10-21T19:37:28.1126718Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"updating run metadata","runtime_seconds":0.000927522}],"total_operations":1}}
+{"time":"2025-10-21T19:37:28.780998346Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-21T19:37:28.997979084Z","level":"INFO","msg":"stream: closing","id":"sqxn4g1s"}
+{"time":"2025-10-21T19:37:28.998006829Z","level":"INFO","msg":"handler: closed","stream_id":"sqxn4g1s"}
+{"time":"2025-10-21T19:37:28.998107237Z","level":"INFO","msg":"sender: closed","stream_id":"sqxn4g1s"}
+{"time":"2025-10-21T19:37:28.998122697Z","level":"INFO","msg":"stream: closed","id":"sqxn4g1s"}
