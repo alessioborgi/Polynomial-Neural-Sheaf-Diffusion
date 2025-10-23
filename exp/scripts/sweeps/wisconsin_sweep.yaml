@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: wisconsin
   model:
-    value: GeneralSheafPolynomial        # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: BundleSheafPolynomial        # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial
                                       #                    GeneralSheaf, DiagSheafODE, BundleSheafODE, GeneralSheafODE]
   
@@ -100,7 +100,7 @@ parameters:
   entity:
     value: adavit   
   cuda:
-    value: 1
+    value: 0
 
 command:
   - ${env}

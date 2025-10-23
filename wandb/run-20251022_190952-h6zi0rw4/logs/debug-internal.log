@@ -1,0 +1,13 @@
+{"time":"2025-10-22T19:09:52.415415325Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-22T19:09:52.732029656Z","level":"INFO","msg":"stream: created new stream","id":"h6zi0rw4"}
+{"time":"2025-10-22T19:09:52.73213221Z","level":"INFO","msg":"stream: started","id":"h6zi0rw4"}
+{"time":"2025-10-22T19:09:52.732194301Z","level":"INFO","msg":"handler: started","stream_id":"h6zi0rw4"}
+{"time":"2025-10-22T19:09:52.732162853Z","level":"INFO","msg":"writer: started","stream_id":"h6zi0rw4"}
+{"time":"2025-10-22T19:09:52.732265428Z","level":"INFO","msg":"sender: started","stream_id":"h6zi0rw4"}
+{"time":"2025-10-22T19:11:53.411552675Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsDiag_Texas/h6zi0rw4/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-22T19:18:14.089453631Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"updating run metadata","runtime_seconds":0.000785528}],"total_operations":1}}
+{"time":"2025-10-22T19:18:14.748433121Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-22T19:18:14.979767645Z","level":"INFO","msg":"stream: closing","id":"h6zi0rw4"}
+{"time":"2025-10-22T19:18:14.979792375Z","level":"INFO","msg":"handler: closed","stream_id":"h6zi0rw4"}
+{"time":"2025-10-22T19:18:14.979880434Z","level":"INFO","msg":"sender: closed","stream_id":"h6zi0rw4"}
+{"time":"2025-10-22T19:18:14.979898335Z","level":"INFO","msg":"stream: closed","id":"h6zi0rw4"}

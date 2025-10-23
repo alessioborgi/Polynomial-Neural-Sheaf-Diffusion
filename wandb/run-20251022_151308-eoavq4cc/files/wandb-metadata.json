@@ -1,0 +1,77 @@
+{
+  "os":  "Linux-6.14.0-33-generic-x86_64-with-glibc2.35",
+  "python":  "CPython 3.10.13",
+  "startedAt":  "2025-10-22T15:13:08.999562Z",
+  "args":  [
+    "--add_hp=1",
+    "--add_lp=0",
+    "--cuda=0",
+    "--d=3",
+    "--dataset=texas",
+    "--deg_normalised=False",
+    "--dropout=0.7",
+    "--early_stopping=200",
+    "--edge_weights=True",
+    "--entity=adavit",
+    "--epochs=500",
+    "--folds=10",
+    "--hidden_channels=32",
+    "--input_dropout=0.7",
+    "--lambda_max_choice=analytic",
+    "--layers=4",
+    "--left_weights=True",
+    "--lr=0.02",
+    "--model=DiagSheafPolynomial",
+    "--normalised=True",
+    "--orth=householder",
+    "--poly_layers_K=8",
+    "--polynomial_type=Legendre",
+    "--right_weights=True",
+    "--sheaf_decay=0.00015503970220922508",
+    "--sparse_learner=True",
+    "--use_act=True",
+    "--weight_decay=0.0007863256581662955"
+  ],
+  "program":  "/workspace/Polynomial-Sheaf-Diffusion/exp/run.py",
+  "codePath":  "exp/run.py",
+  "codePathLocal":  "exp/run.py",
+  "git":  {
+    "remote":  "https://github.com/alessioborgi/Polynomial-Sheaf-Diffusion.git",
+    "commit":  "3433376ad53f0915e53e32f787b80c10542d91d4"
+  },
+  "email":  "alessioborgi3@gmail.com",
+  "root":  "/workspace/Polynomial-Sheaf-Diffusion",
+  "host":  "403a9b71d4fa",
+  "executable":  "/opt/conda/bin/python",
+  "cpu_count":  64,
+  "cpu_count_logical":  128,
+  "gpu":  "NVIDIA RTX 6000 Ada Generation",
+  "gpu_count":  2,
+  "disk":  {
+    "/":  {
+      "total":  "4030220222464",
+      "used":  "1290686922752"
+    }
+  },
+  "memory":  {
+    "total":  "2164005588992"
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA RTX 6000 Ada Generation",
+      "memoryTotal":  "51527024640",
+      "cudaCores":  18176,
+      "architecture":  "Ada",
+      "uuid":  "GPU-03891369-61ef-cb83-49ce-2cb4eb279786"
+    },
+    {
+      "name":  "NVIDIA RTX 6000 Ada Generation",
+      "memoryTotal":  "51527024640",
+      "cudaCores":  18176,
+      "architecture":  "Ada",
+      "uuid":  "GPU-a9558ac9-2dfa-bd8f-acb4-c158a380e0cc"
+    }
+  ],
+  "cudaVersion":  "13.0",
+  "writerId":  "p4ynb97mwnign3ih2p7zs8k8f5uer8h4"
+}
