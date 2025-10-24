@@ -1,0 +1,25 @@
+  0%|                                                                                                                                     | 0/10 [00:41<?, ?it/s]
+Traceback (most recent call last):
+  File "/workspace/Polynomial-Sheaf-Diffusion/exp/run.py", line 214, in <module>
+    test_acc, best_val_acc, keep_running = run_exp(wandb.config, dataset, model_cls, fold)
+  File "/workspace/Polynomial-Sheaf-Diffusion/exp/run.py", line 102, in run_exp
+    train(model, optimizer, data)
+  File "/workspace/Polynomial-Sheaf-Diffusion/exp/run.py", line 44, in train
+    out = model(data.x)[data.train_mask]
+  File "/opt/conda/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1511, in _wrapped_call_impl
+    return self._call_impl(*args, **kwargs)
+  File "/opt/conda/lib/python3.10/site-packages/torch/nn/modules/module.py", line 1520, in _call_impl
+    return forward_call(*args, **kwargs)
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/disc_models.py", line 1821, in forward
+    x_poly = self._poly_eval(idx, vals, x)
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/disc_models.py", line 1730, in _poly_eval
+    LP1 = Lhat(P1)
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/disc_models.py", line 1665, in <lambda>
+    Lhat = lambda v: self._apply_Lhat(idx, vals, v)
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/disc_models.py", line 1658, in _apply_Lhat
+    Lv = self._apply_L(idx, vals, v)
+  File "/workspace/Polynomial-Sheaf-Diffusion/models/disc_models.py", line 1655, in _apply_L
+    return torch_sparse.spmm(idx, vals, v.size(0), v.size(0), v)
+  File "/opt/conda/lib/python3.10/site-packages/torch_sparse/spmm.py", line 28, in spmm
+    out = out * value.unsqueeze(-1)
+torch.cuda.OutOfMemoryError: CUDA out of memory. Tried to allocate 202.00 MiB. GPU 1 has a total capacity of 47.37 GiB of which 117.31 MiB is free. Process 565906 has 1.48 GiB memory in use. Process 567599 has 38.73 GiB memory in use. Process 568015 has 7.01 GiB memory in use. Of the allocated memory 37.94 GiB is allocated by PyTorch, and 312.10 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://pytorch.org/docs/stable/notes/cuda.html#environment-variables)

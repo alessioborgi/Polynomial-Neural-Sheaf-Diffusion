@@ -1,0 +1,13 @@
+{"time":"2025-10-24T11:17:09.936991442Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-24T11:17:10.245786641Z","level":"INFO","msg":"stream: created new stream","id":"40zsxuk3"}
+{"time":"2025-10-24T11:17:10.245878603Z","level":"INFO","msg":"stream: started","id":"40zsxuk3"}
+{"time":"2025-10-24T11:17:10.24590983Z","level":"INFO","msg":"writer: started","stream_id":"40zsxuk3"}
+{"time":"2025-10-24T11:17:10.245922914Z","level":"INFO","msg":"sender: started","stream_id":"40zsxuk3"}
+{"time":"2025-10-24T11:17:10.246031544Z","level":"INFO","msg":"handler: started","stream_id":"40zsxuk3"}
+{"time":"2025-10-24T11:24:10.011085929Z","level":"INFO","msg":"api: retrying error","error":"Post \"https://api.wandb.ai/files/adavit/LegendreSheafsGeneral_Wisconsin/40zsxuk3/file_stream\": unexpected EOF"}
+{"time":"2025-10-24T11:25:27.311456148Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"updating run metadata","runtime_seconds":0.001036027}],"total_operations":1}}
+{"time":"2025-10-24T11:25:29.097586301Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-24T11:25:30.4528446Z","level":"INFO","msg":"stream: closing","id":"40zsxuk3"}
+{"time":"2025-10-24T11:25:30.452866248Z","level":"INFO","msg":"handler: closed","stream_id":"40zsxuk3"}
+{"time":"2025-10-24T11:25:30.452990728Z","level":"INFO","msg":"sender: closed","stream_id":"40zsxuk3"}
+{"time":"2025-10-24T11:25:30.453016139Z","level":"INFO","msg":"stream: closed","id":"40zsxuk3"}
