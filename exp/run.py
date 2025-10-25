@@ -19,7 +19,10 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 
 from exp.parser import get_parser
 from models.positional_encodings import append_top_k_evectors
-from models.cont_models import DiagSheafDiffusion, BundleSheafDiffusion, GeneralSheafDiffusion
+from models.cont_models import (
+    DiagSheafDiffusion, BundleSheafDiffusion, GeneralSheafDiffusion, 
+    DiagSheafDiffusion_Polynomial, BundleSheafDiffusion_Polynomial, GeneralSheafDiffusion_Polynomial
+)
 from models.disc_models import (
     DiscreteDiagSheafDiffusion, DiscreteBundleSheafDiffusion, DiscreteGeneralSheafDiffusion,
     DiscreteDiagSheafDiffusionPolynomial, DiscreteBundleSheafDiffusionPolynomial, DiscreteGeneralSheafDiffusionPolynomial
@@ -155,18 +158,29 @@ if __name__ == '__main__':
     sha = repo.head.object.hexsha
 
     # ---------------- Model routing ----------------
+    
+    ######################### Continuous Models #########################
     if args.model == 'DiagSheafODE':
         model_cls = DiagSheafDiffusion
     elif args.model == 'BundleSheafODE':
         model_cls = BundleSheafDiffusion
     elif args.model == 'GeneralSheafODE':
         model_cls = GeneralSheafDiffusion
+    # --- ODE + Polynomial (continuous PolySD) ---
+    elif args.model in ('DiagSheafODEPolynomial', 'DiagSheafODEPoly'):
+        model_cls = DiagSheafDiffusion_Polynomial
+    elif args.model in ('BundleSheafODEPolynomial', 'BundleSheafODEPoly'):
+        model_cls = BundleSheafDiffusion_Polynomial
+    elif args.model in ('GeneralSheafODEPolynomial', 'GeneralSheafODEPoly'):
+        model_cls = GeneralSheafDiffusion_Polynomial
+    ######################### Discrete Models #########################
     elif args.model == 'DiagSheaf':
         model_cls = DiscreteDiagSheafDiffusion
     elif args.model == 'BundleSheaf':
         model_cls = DiscreteBundleSheafDiffusion
     elif args.model == 'GeneralSheaf':
         model_cls = DiscreteGeneralSheafDiffusion
+    # --- Discrete Polynomial (discrete PolySD) ---
     elif args.model == 'DiagSheafPolynomial':
         model_cls = DiscreteDiagSheafDiffusionPolynomial
     elif args.model == 'BundleSheafPolynomial':

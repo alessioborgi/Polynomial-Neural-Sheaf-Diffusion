@@ -70,7 +70,9 @@ def get_parser():
         # Discrete polynomial
         'DiagSheafPolynomial', 'BundleSheafPolynomial', 'GeneralSheafPolynomial',
         # ODE variants
-        'DiagSheafODE', 'BundleSheafODE', 'GeneralSheafODE'
+        'DiagSheafODE', 'BundleSheafODE', 'GeneralSheafODE',
+        # ODE polynomial
+        'DiagSheafODEPolynomial', 'BundleSheafODEPolynomial', 'GeneralSheafODEPolynomial'
     ], default=None)
     parser.add_argument('--entity', type=str, default=None)
     parser.add_argument('--evectors', type=int, default=0,
