@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: texas
   model:
-    value: DiagSheafODEPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: GeneralSheafODEPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]

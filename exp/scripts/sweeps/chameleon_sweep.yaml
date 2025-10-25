@@ -10,13 +10,16 @@ parameters:
   dataset:
     value: chameleon
   model:
-    value: BundleSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
-                                      #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial
-                                      #                    GeneralSheaf, DiagSheafODE, BundleSheafODE, GeneralSheafODE]
+    value: GeneralSheafODEPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+                                      #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
+                                      #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
+                                      #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
   
+
+
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
-    value: Legendre             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
                                       #                    ChebyshevType4, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]
