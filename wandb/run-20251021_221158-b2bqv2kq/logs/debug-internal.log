@@ -1,0 +1,13 @@
+{"time":"2025-10-21T22:11:58.410026275Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-21T22:11:58.729532816Z","level":"INFO","msg":"stream: created new stream","id":"b2bqv2kq"}
+{"time":"2025-10-21T22:11:58.72963829Z","level":"INFO","msg":"stream: started","id":"b2bqv2kq"}
+{"time":"2025-10-21T22:11:58.729677353Z","level":"INFO","msg":"writer: started","stream_id":"b2bqv2kq"}
+{"time":"2025-10-21T22:11:58.729693729Z","level":"INFO","msg":"sender: started","stream_id":"b2bqv2kq"}
+{"time":"2025-10-21T22:11:58.729809009Z","level":"INFO","msg":"handler: started","stream_id":"b2bqv2kq"}
+{"time":"2025-10-21T22:13:29.354520772Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsBundle_Wisconsin/b2bqv2kq/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-21T22:18:45.814230302Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"updating run metadata","runtime_seconds":0.001841854}],"total_operations":1}}
+{"time":"2025-10-21T22:18:46.784963353Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-21T22:18:47.032925099Z","level":"INFO","msg":"stream: closing","id":"b2bqv2kq"}
+{"time":"2025-10-21T22:18:47.032956151Z","level":"INFO","msg":"handler: closed","stream_id":"b2bqv2kq"}
+{"time":"2025-10-21T22:18:47.033059667Z","level":"INFO","msg":"sender: closed","stream_id":"b2bqv2kq"}
+{"time":"2025-10-21T22:18:47.03307955Z","level":"INFO","msg":"stream: closed","id":"b2bqv2kq"}

@@ -1,0 +1,15 @@
+{"time":"2025-10-20T20:37:54.354724406Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-20T20:37:54.658519527Z","level":"INFO","msg":"stream: created new stream","id":"hqomptud"}
+{"time":"2025-10-20T20:37:54.658610658Z","level":"INFO","msg":"stream: started","id":"hqomptud"}
+{"time":"2025-10-20T20:37:54.65866645Z","level":"INFO","msg":"handler: started","stream_id":"hqomptud"}
+{"time":"2025-10-20T20:37:54.658666072Z","level":"INFO","msg":"sender: started","stream_id":"hqomptud"}
+{"time":"2025-10-20T20:37:54.658738296Z","level":"INFO","msg":"writer: started","stream_id":"hqomptud"}
+{"time":"2025-10-20T20:49:10.043947331Z","level":"INFO","msg":"api: retrying error","error":"Post \"https://api.wandb.ai/graphql\": context deadline exceeded"}
+{"time":"2025-10-20T20:49:40.411880276Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsDiag_Texas/hqomptud/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-20T20:50:42.917279092Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsDiag_Texas/hqomptud/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-20T21:01:20.67405107Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"updating run metadata","runtime_seconds":0.000482696}],"total_operations":1}}
+{"time":"2025-10-20T21:01:21.355851638Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-20T21:01:21.604427283Z","level":"INFO","msg":"stream: closing","id":"hqomptud"}
+{"time":"2025-10-20T21:01:21.604461182Z","level":"INFO","msg":"handler: closed","stream_id":"hqomptud"}
+{"time":"2025-10-20T21:01:21.604554379Z","level":"INFO","msg":"sender: closed","stream_id":"hqomptud"}
+{"time":"2025-10-20T21:01:21.604568725Z","level":"INFO","msg":"stream: closed","id":"hqomptud"}

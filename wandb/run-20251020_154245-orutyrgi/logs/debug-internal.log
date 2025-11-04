@@ -1,0 +1,13 @@
+{"time":"2025-10-20T15:42:45.289596936Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-20T15:42:45.598760693Z","level":"INFO","msg":"stream: created new stream","id":"orutyrgi"}
+{"time":"2025-10-20T15:42:45.598856312Z","level":"INFO","msg":"stream: started","id":"orutyrgi"}
+{"time":"2025-10-20T15:42:45.598891165Z","level":"INFO","msg":"writer: started","stream_id":"orutyrgi"}
+{"time":"2025-10-20T15:42:45.598908041Z","level":"INFO","msg":"handler: started","stream_id":"orutyrgi"}
+{"time":"2025-10-20T15:42:45.5989611Z","level":"INFO","msg":"sender: started","stream_id":"orutyrgi"}
+{"time":"2025-10-20T15:45:10.584265083Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"uploading history steps 505-506, console lines 67-88","runtime_seconds":24.361500842},{"desc":"updating run metadata","runtime_seconds":0.001335247}],"total_operations":2}}
+{"time":"2025-10-20T15:45:11.23298963Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-20T15:45:46.381163733Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsDiag_Texas/orutyrgi/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-20T15:45:49.369347539Z","level":"INFO","msg":"stream: closing","id":"orutyrgi"}
+{"time":"2025-10-20T15:45:49.369376583Z","level":"INFO","msg":"handler: closed","stream_id":"orutyrgi"}
+{"time":"2025-10-20T15:45:49.369483245Z","level":"INFO","msg":"sender: closed","stream_id":"orutyrgi"}
+{"time":"2025-10-20T15:45:49.369520752Z","level":"INFO","msg":"stream: closed","id":"orutyrgi"}

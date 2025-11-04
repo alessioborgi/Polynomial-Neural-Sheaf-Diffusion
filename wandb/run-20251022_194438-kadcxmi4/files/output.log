@@ -1,0 +1,91 @@
+ 30%|█████████████████████████████████████▌                                                                                       | 3/10 [00:44<01:34, 13.51s/it]
+Fold 0 | Epochs: 499 | Best epoch: 328
+Test acc: 0.8421
+Best val acc: 0.8611
+Laplacian 0: Max: 1.0711, Min: -2.1450, Avg: -0.4256, Abs avg: 0.5818
+Laplacian 1: Max: 3.1761, Min: -2.6782, Avg: -0.0892, Abs avg: 0.8060
+Laplacian 2: Max: 2.6875, Min: -3.7413, Avg: -0.3003, Abs avg: 0.9890
+Epsilons 0: [ 0.101 -0.603 -0.161  0.263  0.432]
+Epsilons 1: [ 0.347 -0.221  0.05   0.339  0.303]
+Epsilons 2: [ 0.182  0.049  0.262  0.338 -0.26 ]
+Fold 1 | Epochs: 235 | Best epoch: 35
+Test acc: 0.7105
+Best val acc: 0.9444
+Laplacian 0: Max: 0.9362, Min: -2.4075, Avg: -0.2618, Abs avg: 0.3854
+Laplacian 1: Max: 1.9100, Min: -2.5184, Avg: -0.0813, Abs avg: 0.5410
+Laplacian 2: Max: 3.8160, Min: -3.7466, Avg: -0.4044, Abs avg: 0.9853
+Epsilons 0: [-0.119  0.242 -0.113 -0.089  0.2  ]
+Epsilons 1: [0.151 0.269 0.279 0.175 0.233]
+Epsilons 2: [0.418 0.466 0.645 0.501 0.294]
+Fold 2 | Epochs: 265 | Best epoch: 65
+Test acc: 0.7632
+Best val acc: 0.8333
+Laplacian 0: Max: 1.6360, Min: -3.2493, Avg: -0.4815, Abs avg: 0.9983
+Laplacian 1: Max: 1.9006, Min: -3.1273, Avg: -0.2260, Abs avg: 0.9646
+Laplacian 2: Max: 2.2238, Min: -2.7052, Avg: -0.3233, Abs avg: 0.8747
+Epsilons 0: [-0.025 -0.453 -0.239  0.122  0.132]
+Epsilons 1: [0.131 0.07  0.006 0.306 0.195]
+Epsilons 2: [0.354 0.225 0.154 0.548 0.276]
+Fold 3 | Epochs: 362 | Best epoch: 162
+Test acc: 0.9474
+Best val acc: 0.8611
+Laplacian 0: Max: 3.7692, Min: -3.9766, Avg: -0.0913, Abs avg: 2.1965
+Laplacian 1: Max: 3.2761, Min: -3.8339, Avg: -0.3014, Abs avg: 2.3682
+Laplacian 2: Max: 3.9916, Min: -3.9985, Avg: -0.3255, Abs avg: 2.4603
+Epsilons 0: [0.146 0.041 0.094 0.343 0.342]
+Epsilons 1: [0.252 0.3   0.198 0.309 0.376]
+Epsilons 2: [ 0.503  0.272  0.301 -0.035  0.446]
+Fold 4 | Epochs: 294 | Best epoch: 94
+Test acc: 0.7895
+Best val acc: 0.7500
+Laplacian 0: Max: 1.2812, Min: -3.1939, Avg: -0.5491, Abs avg: 0.7756
+Laplacian 1: Max: 1.3815, Min: -1.9286, Avg: -0.0676, Abs avg: 0.4121
+Laplacian 2: Max: 3.5755, Min: -2.7055, Avg: 0.2964, Abs avg: 0.7424
+Epsilons 0: [ 0.054 -0.232 -0.172  0.127  0.021]
+Epsilons 1: [0.328 0.352 0.156 0.378 0.219]
+Epsilons 2: [0.403 0.673 0.292 0.277 0.304]
+Fold 5 | Epochs: 354 | Best epoch: 154
+Test acc: 0.7895
+Best val acc: 0.9444
+Laplacian 0: Max: 2.5075, Min: -2.4353, Avg: -0.2826, Abs avg: 0.5137
+Laplacian 1: Max: 1.9944, Min: -2.1798, Avg: -0.0716, Abs avg: 0.4707
+Laplacian 2: Max: 3.9022, Min: -3.8319, Avg: 0.2468, Abs avg: 1.1792
+Epsilons 0: [ 0.047 -0.247  0.021  0.032 -0.242]
+Epsilons 1: [0.322 0.072 0.193 0.159 0.18 ]
+Epsilons 2: [0.437 0.205 0.584 0.53  0.421]
+Fold 6 | Epochs: 356 | Best epoch: 156
+Test acc: 0.8158
+Best val acc: 0.9722
+Laplacian 0: Max: 2.2599, Min: -3.9630, Avg: -0.7386, Abs avg: 1.4748
+Laplacian 1: Max: 2.0668, Min: -3.9604, Avg: -0.5414, Abs avg: 1.1804
+Laplacian 2: Max: 3.9988, Min: -3.5334, Avg: 0.2020, Abs avg: 1.4678
+Epsilons 0: [-0.33  -0.866  0.153 -0.498 -0.176]
+Epsilons 1: [ 0.369 -0.019  0.217  0.123  0.304]
+Epsilons 2: [0.457 0.473 0.31  0.511 0.503]
+Fold 7 | Epochs: 445 | Best epoch: 245
+Test acc: 0.9737
+Best val acc: 0.8333
+Laplacian 0: Max: 2.4880, Min: -3.5435, Avg: -0.2145, Abs avg: 1.3397
+Laplacian 1: Max: 2.7011, Min: -3.2071, Avg: -0.1719, Abs avg: 0.8799
+Laplacian 2: Max: 3.9812, Min: -3.9018, Avg: 0.2989, Abs avg: 1.2923
+Epsilons 0: [ 0.038  0.268 -0.048 -0.161 -0.031]
+Epsilons 1: [ 0.148 -0.035  0.29  -0.194  0.008]
+Epsilons 2: [0.144 0.509 0.228 0.36  0.363]
+Fold 8 | Epochs: 291 | Best epoch: 91
+Test acc: 0.8947
+Best val acc: 0.7500
+Laplacian 0: Max: 2.1657, Min: -2.6947, Avg: -0.1728, Abs avg: 0.7421
+Laplacian 1: Max: 2.4162, Min: -3.4358, Avg: -0.1762, Abs avg: 0.7010
+Laplacian 2: Max: 3.6167, Min: -3.8823, Avg: -0.1630, Abs avg: 0.9981
+Epsilons 0: [ 0.142  0.16  -0.244 -0.18   0.331]
+Epsilons 1: [0.207 0.364 0.164 0.171 0.35 ]
+Epsilons 2: [0.256 0.207 0.312 0.357 0.22 ]
+Fold 9 | Epochs: 499 | Best epoch: 472
+Test acc: 0.7895
+Best val acc: 0.9167
+Laplacian 0: Max: 3.9981, Min: -3.9992, Avg: -0.9171, Abs avg: 3.7823
+Laplacian 1: Max: 3.9995, Min: -3.9996, Avg: -0.0249, Abs avg: 1.4986
+Laplacian 2: Max: 4.0000, Min: -4.0000, Avg: 0.1248, Abs avg: 1.5144
+Epsilons 0: [-0.264 -0.155 -0.08   0.178  0.01 ]
+Epsilons 1: [-0.001  0.223  0.015  0.169  0.148]
+Epsilons 2: [ 0.338  0.257  0.282  0.173 -0.154]

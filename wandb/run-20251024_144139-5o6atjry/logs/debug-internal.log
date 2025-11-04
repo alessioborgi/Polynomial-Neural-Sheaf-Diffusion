@@ -1,0 +1,13 @@
+{"time":"2025-10-24T14:41:40.115095472Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-24T14:41:40.422032592Z","level":"INFO","msg":"stream: created new stream","id":"5o6atjry"}
+{"time":"2025-10-24T14:41:40.422115922Z","level":"INFO","msg":"stream: started","id":"5o6atjry"}
+{"time":"2025-10-24T14:41:40.422150556Z","level":"INFO","msg":"writer: started","stream_id":"5o6atjry"}
+{"time":"2025-10-24T14:41:40.422187341Z","level":"INFO","msg":"sender: started","stream_id":"5o6atjry"}
+{"time":"2025-10-24T14:41:40.422221578Z","level":"INFO","msg":"handler: started","stream_id":"5o6atjry"}
+{"time":"2025-10-24T14:45:11.644085558Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"uploading history steps 258-258, console lines 120-136","runtime_seconds":30.711701698},{"desc":"updating run metadata","runtime_seconds":0.000906852}],"total_operations":2}}
+{"time":"2025-10-24T14:45:12.323480789Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-24T14:45:41.090967206Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsBundle_Wisconsin/5o6atjry/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-24T14:45:43.773811561Z","level":"INFO","msg":"stream: closing","id":"5o6atjry"}
+{"time":"2025-10-24T14:45:43.773841788Z","level":"INFO","msg":"handler: closed","stream_id":"5o6atjry"}
+{"time":"2025-10-24T14:45:43.773969688Z","level":"INFO","msg":"sender: closed","stream_id":"5o6atjry"}
+{"time":"2025-10-24T14:45:43.774008089Z","level":"INFO","msg":"stream: closed","id":"5o6atjry"}

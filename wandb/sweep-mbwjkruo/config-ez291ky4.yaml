@@ -1,0 +1,58 @@
+wandb_version: 1
+
+add_hp:
+  value: 0
+add_lp:
+  value: 1
+cuda:
+  value: 0
+d:
+  value: 3
+dataset:
+  value: texas
+deg_normalised:
+  value: false
+dropout:
+  value: 0.4
+early_stopping:
+  value: 200
+edge_weights:
+  value: true
+entity:
+  value: adavit
+epochs:
+  value: 500
+folds:
+  value: 10
+hidden_channels:
+  value: 8
+input_dropout:
+  value: 0.8
+lambda_max_choice:
+  value: analytic
+layers:
+  value: 8
+left_weights:
+  value: true
+lr:
+  value: 0.02
+model:
+  value: DiagSheafPolynomial
+normalised:
+  value: true
+orth:
+  value: householder
+poly_layers_K:
+  value: 16
+polynomial_type:
+  value: Legendre
+right_weights:
+  value: true
+sheaf_decay:
+  value: 0.0005229499309824411
+sparse_learner:
+  value: true
+use_act:
+  value: true
+weight_decay:
+  value: 0.0004414311876744134

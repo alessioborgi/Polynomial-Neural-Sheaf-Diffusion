@@ -229,76 +229,58 @@ class QuadraticFormSheafLearner(SheafLearner):
             return q.view(-1, self.out_shape[0])
 
 
+class RotationInvariantSheafLearner(SheafLearner):
+    def __init__(self, d: int, hidden_channels: int, edge_index, graph_size, out_shape: Tuple[int, ...], time_dep: bool, transform = None, 
+                 sheaf_act="tanh"):
+        super(RotationInvariantSheafLearner, self).__init__()
+        assert len(out_shape) in [1, 2]
+        self.out_shape = out_shape
+        self.d = d
+        self.hidden_channels = hidden_channels
+        self.linear1 = torch.nn.Linear(d*d, int(np.prod(out_shape)), bias=True)
 
-############################ EQUIVARIANT SHEAF LEARNERS #################################
+        self.time_dep = time_dep
+        self.left_right_idx, _ = lap.compute_left_right_map_index(edge_index)
+        right_left_idx = torch.cat((self.left_right_idx[1].reshape(1,-1),self.left_right_idx[0].reshape(1,-1)),0)
+        sheaf_edge_index_unsorted = torch.cat((self.left_right_idx,right_left_idx),1)
+        self.graph_size = graph_size
+        self.dual_laplacian_builder = lb.GeneralLaplacianBuilder(
+            edge_index.shape[1],sheaf_edge_index_unsorted, d = self.d,
+            normalised=False,deg_normalised = True, augmented=False)
+        
+        self.transform = transform
 
-def _edge_rel(pos: torch.Tensor, edge_index: torch.Tensor):
-    row, col = edge_index
-    rij = pos[col] - pos[row]                           # (E,d)
-    r2  = (rij * rij).sum(-1, keepdim=True)            # (E,1)
-    rhat = F.normalize(rij, dim=-1, eps=1e-12)         # ✅ robust, preserves sign
-    return rij, rhat, r2
+        if sheaf_act == 'id':
+            self.act = lambda x: x
+        elif sheaf_act == 'tanh':
+            self.act = torch.tanh
+        elif sheaf_act == 'elu':
+            self.act = F.elu
 
+    def forward(self, x, edge_index, Maps, **kwargs):
 
-# --- Utility: project a batch of matrices to O(d) (closest in Frobenius norm) ---
-# M \in R^{Bxdxd}  ->  R = argmin_{Q \in O(d)} ||M - Q||_F,  solution R = U V^T  (SVD)
-# If to_so=True, enforce det(R)=+1 (Kabsch correction).
-def _project_to_orthogonal(M: torch.Tensor, to_so: bool = False) -> torch.Tensor:
-    M = torch.nan_to_num(M).clamp(-1e4, 1e4)
-    epsI = 1e-6 * torch.eye(M.size(-1), device=M.device, dtype=M.dtype).unsqueeze(0)
-    U, S, Vh = torch.linalg.svd(M + epsI, full_matrices=False)
-    R = U @ Vh
-    if to_so:
-        det = torch.det(R)
-        neg = det < 0
-        if neg.any():
-            U[neg, :, -1] *= -1
-            R = U @ Vh
-    return R
+        if Maps == None or not self.time_dep:
+            Maps2 = torch.eye(self.d).reshape(1,self.d,self.d).repeat(edge_index.shape[1],1,1).to(x.device)
+        elif self.transform is not None:
+            if self.transform == torch.diag:
+                Maps2 = torch.stack([self.transform(map1) for map1 in Maps])
+            else:
+                Maps2 = self.transform(Maps)
+        else:
+            Maps2 = Maps
+        xT = torch.index_select(torch.transpose(x.reshape(self.graph_size,-1,self.hidden_channels)[:,0:self.d,:], -2, -1), 
+                                dim = 0, index = edge_index[0])
+        OldMaps = torch.transpose(Maps2,-1,-2).reshape(-1,self.d)
+        
+        xTmaps = torch.cat((torch.index_select(xT,0,self.left_right_idx[0]),
+                            torch.index_select(xT,0,self.left_right_idx[1])), 0)
+        Lsheaf, _ = self.dual_laplacian_builder(xTmaps)
+        node_edge_sims = 2*torch.transpose(torch_sparse.spmm(Lsheaf[0], Lsheaf[1], OldMaps.size(0), OldMaps.size(0), OldMaps).reshape((-1,self.d,self.d)),-2,-1)
 
-def _node_scalars_from_x(x: torch.Tensor) -> torch.Tensor:
-    if x.dim() == 2:   # (N,D)
-        return x.norm(dim=-1, keepdim=True)         # (N,1)
-    elif x.dim() == 3: # (N,d,C)
-        s = x.norm(dim=(1,2), keepdim=False)        # (N,)
-        return s.unsqueeze(-1)                      # (N,1)  ✅ matches concat with r2
-    else:
-        raise ValueError("x must be (N,D) or (N,d,C)")
-    
-def _assert_orthogonal(R: torch.Tensor, eps: float = 1e-4):
-    Id = torch.eye(R.size(-1), device=R.device, dtype=R.dtype).expand(R.size(0), -1, -1)
-    err = (R.transpose(-1, -2) @ R - Id).abs().max()
-    if torch.isnan(err) or err > eps:
-        raise RuntimeError(f"Orthogonality violated, max error={err.item():.3e}")
-
-
-def _edge_vectors(x: torch.Tensor, edge_index: torch.Tensor, d: int):
-    """Return geometric vectors (u,v) per edge in shape:
-       - (E, d) if x is (N, D) with D>=d
-       - (E, d, C) if x is (N, d, C)"""
-    src, dst = edge_index
-    if x.dim() == 2:
-        u = x[src, :d]
-        v = x[dst, :d]
-    elif x.dim() == 3:
-        u = x[src, :d, :]  # (E,d,C)
-        v = x[dst, :d, :]
-    else:
-        raise ValueError("x must be (N,D) or (N,d,C).")
-    return u, v
-
-def _edge_invariants(u: torch.Tensor, v: torch.Tensor) -> torch.Tensor:
-    """Rotation-invariant scalars per edge."""
-    if u.dim() == 2:  # (E,d)
-        uu = (u*u).sum(-1, keepdim=False).unsqueeze(-1)
-        vv = (v*v).sum(-1, keepdim=False).unsqueeze(-1)
-        uv = (u*v).sum(-1, keepdim=False).unsqueeze(-1)
-        diff2 = ((u - v)**2).sum(-1, keepdim=False).unsqueeze(-1)
-    else:             # (E,d,C)  -> sum over d and C
-        uu = (u*u).sum(dim=(1,2), keepdim=False).unsqueeze(-1) # (E, 1)
-        vv = (v*v).sum(dim=(1,2), keepdim=False).unsqueeze(-1)
-        uv = (u*v).sum(dim=(1,2), keepdim=False).unsqueeze(-1)
-        diff2 = ((u - v)**2).sum(dim=(1,2), keepdim=False).unsqueeze(-1)
-    return torch.cat([uu, vv, uv, diff2], dim=-1)  # (E,4)
-
-
+        node_edge_sims = self.linear1(node_edge_sims.reshape(-1,self.d*self.d))
+        maps = self.act(node_edge_sims)
+        if len(self.out_shape) == 2:
+            maps = maps.view(-1, self.out_shape[0], self.out_shape[1])
+        else:
+            maps = maps.view(-1, self.out_shape[0])
+        return maps    

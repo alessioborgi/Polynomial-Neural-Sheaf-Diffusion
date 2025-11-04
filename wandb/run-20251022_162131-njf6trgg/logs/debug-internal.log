@@ -1,0 +1,13 @@
+{"time":"2025-10-22T16:21:32.202665205Z","level":"INFO","msg":"stream: starting","core version":"0.22.0"}
+{"time":"2025-10-22T16:21:32.509338159Z","level":"INFO","msg":"stream: created new stream","id":"njf6trgg"}
+{"time":"2025-10-22T16:21:32.509420428Z","level":"INFO","msg":"stream: started","id":"njf6trgg"}
+{"time":"2025-10-22T16:21:32.50945641Z","level":"INFO","msg":"writer: started","stream_id":"njf6trgg"}
+{"time":"2025-10-22T16:21:32.509489981Z","level":"INFO","msg":"handler: started","stream_id":"njf6trgg"}
+{"time":"2025-10-22T16:21:32.509606495Z","level":"INFO","msg":"sender: started","stream_id":"njf6trgg"}
+{"time":"2025-10-22T16:35:21.57358282Z","level":"INFO","msg":"handler: operation stats","stats":{"operations":[{"desc":"uploading data","runtime_seconds":48.490228852},{"desc":"updating run metadata","runtime_seconds":0.000786407}],"total_operations":2}}
+{"time":"2025-10-22T16:35:22.248254686Z","level":"INFO","msg":"fileTransfer: Close: file transfer manager closed"}
+{"time":"2025-10-22T16:35:33.244551006Z","level":"INFO","msg":"api: retrying HTTP error","status":502,"url":"https://api.wandb.ai/files/adavit/LegendreSheafsDiag_Texas/njf6trgg/file_stream","body":"\n<html><head>\n<meta http-equiv=\"content-type\" content=\"text/html;charset=utf-8\">\n<title>502 Server Error</title>\n</head>\n<body text=#000000 bgcolor=#ffffff>\n<h1>Error: Server Error</h1>\n<h2>The server encountered a temporary error and could not complete your request.<p>Please try again in 30 seconds.</h2>\n<h2></h2>\n</body></html>\n"}
+{"time":"2025-10-22T16:35:36.005422026Z","level":"INFO","msg":"stream: closing","id":"njf6trgg"}
+{"time":"2025-10-22T16:35:36.005441418Z","level":"INFO","msg":"handler: closed","stream_id":"njf6trgg"}
+{"time":"2025-10-22T16:35:36.005504813Z","level":"INFO","msg":"sender: closed","stream_id":"njf6trgg"}
+{"time":"2025-10-22T16:35:36.005514955Z","level":"INFO","msg":"stream: closed","id":"njf6trgg"}
