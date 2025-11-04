@@ -2,7 +2,7 @@
 
 **Polynomial Sheaf Diffusion (PolySD)** is an optimisation of **Neural Sheaf Diffusion**, obtained by replacing fixed spectral filters with **orthogonal-polynomial spectral filters**. This lets you shape diffusion dynamics with families like **Chebyshev (Types I–IV), Legendre, Gegenbauer, and Jacobi**, on both **discrete** and **ODE (continuous-time)** sheaf diffusion variants, and across **Diagonal / Bundle / General** sheaf maps.
 
-This optimisation allows to reach new state-of-the-art accuracy performances in both Homophilic and Heterophilic Benchmarks, and using way less number of parameters with higher performances with respect to Neural Sheaf Diffusion, even with NSD having more layers or hidden channels.
+This optimisation allows to reach new **state-of-the-art accuracy performances** in **both Homophilic** and **Heterophilic Benchmarks**, and using way **less number of parameters** with higher performances with respect to Neural Sheaf Diffusion, even with NSD having more layers or hidden channels.
 
 <p align="center">
   <img width="605" height="952" alt="Screenshot 2025-11-04 at 22 39 36" src="https://github.com/user-attachments/assets/d9f3d7cb-adc4-477b-b144-fbeef52fe300" />
@@ -163,7 +163,7 @@ PolySD applies a polynomial filter of degree `K` to a rescaled Laplacian operato
 
 ---
 
-## Configuration (YAML) and CLI
+## 7: Configuration (YAML) and CLI
 
 Here is a **sweep-friendly** YAML snippet for Texas (adapted for PolySD):
 
@@ -257,7 +257,7 @@ python exp/run.py \
 
 ---
 
-## Hyperparameter Sweeps with W&B
+## 8: Hyperparameter Sweeps with W&B
 
 **Create a sweep** (example project name `PolySD_Texas`):
 
@@ -282,7 +282,7 @@ sh run_sweeps.sh <SWEEP_ID>
 
 ---
 
-## Datasets
+## 9: Datasets
 
 - Common heterophily datasets (e.g., **Texas**) are prepared by the scripts under `exp/scripts/`.
 - To generate synthetic data:
@@ -293,7 +293,7 @@ python exp/run.py --dataset synthetic_exp  [other flags...]
 
 ---
 
-## Reproducibility & Tips
+## 10: Reproducibility & Tips
 
 - **λmax choice:**
   - Normalized Laplacians often allow `analytic` (upper bound ≈ **2**).
@@ -304,7 +304,7 @@ python exp/run.py --dataset synthetic_exp  [other flags...]
 
 ---
 
-## Troubleshooting
+## 11: Troubleshooting
 
 - **W&B Sweep warning** about `log_uniform`: replace `min/max` + `log_uniform` with `log_uniform_values`.
 - **CUDA OOM**: lower batch size, reduce `K`, or switch to Diagonal/Bundle variants.
@@ -313,9 +313,19 @@ python exp/run.py --dataset synthetic_exp  [other flags...]
 
 ---
 
-## Citing
+## 12: Citing
+For citing the **Polynomial Sheaf Diffusion** paper:
 
-Please cite the original **Neural Sheaf Diffusion** paper:
+```
+@misc{polysd2025,
+  title={Polynomial Sheaf Diffusion},
+  author={Alessio Borgi and collaborators},
+  year={2025},
+  note={Code: https://github.com/<user>/Polynomial-Sheaf-Diffusion}
+}
+```
+
+This repository is based in part on the **Neural Sheaf Diffusion** paper:
 
 ```
 @inproceedings{bodnar2022neural,
@@ -324,17 +334,6 @@ Please cite the original **Neural Sheaf Diffusion** paper:
   booktitle={Advances in Neural Information Processing Systems},
   year={2022},
   url={https://openreview.net/forum?id=vbPsD-BhOZ}
-}
-```
-
-If you use this repository, please also cite **Polynomial Sheaf Diffusion** (add your preprint/paper details):
-
-```
-@misc{polysd2025,
-  title={Polynomial Sheaf Diffusion},
-  author={Alessio Borgi and collaborators},
-  year={2025},
-  note={Code: https://github.com/<user>/Polynomial-Sheaf-Diffusion}
 }
 ```
 
