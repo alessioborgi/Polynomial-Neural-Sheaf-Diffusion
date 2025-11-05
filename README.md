@@ -24,10 +24,8 @@ This optimisation allows to reach new **state-of-the-art accuracy performances**
 - [7. Configuration (YAML) and CLI](#configuration-yaml-and-cli)
 - [8. Hyperparameter Sweeps with W&B](#hyperparameter-sweeps-with-wb)
 - [9. Datasets](#datasets)
-- [10. Reproducibility & Tips](#reproducibility--tips)
-- [11. Troubleshooting](#troubleshooting)
-- [12. Citing](#citing)
-- [13. License](#license)
+- [10. Citing](#citing)
+- [11. License](#license)
 
 ---
 
@@ -212,6 +210,8 @@ parameters:
 
 ### CLI one-liners
 
+Here follows some examples for running in one line, a single run.
+
 **Discrete, General sheaf, Legendre K=8 on Texas**
 ```bash
 python exp/run.py \
@@ -259,7 +259,7 @@ python exp/run.py \
 
 ## 8: Hyperparameter Sweeps with W&B
 
-**Create a sweep** (example project name `PolySD_Texas`):
+**Create a sweep** (example project name `PolySD_Texas`): In order to find the best hyperparameter settings, it is useful to run a sweep and save them to your wandb account. 
 
 ```bash
 export ENTITY=<WANDB_ACCOUNT_ID>
@@ -280,6 +280,136 @@ sh run_sweeps.sh <SWEEP_ID>
 
 > **Note:** If W&B warns about `log_uniform` using `min/max`, switch to `log_uniform_values` in your YAML to specify limit values directly.
 
+
+In the following, we present a **Hyperparameter Full Reference**:
+
+> All flags are parsed in `exp/run.py` via `argparse`.  
+> **Booleans** accept `true/false`, `yes/no`, `1/0` (handled by `str2bool`).  
+> **Lists** use comma-separated values (e.g., `--classes_corr 0.1,0.3,0.6`).
+
+### 1) Optimisation
+
+| Flag | Type / Choices | Default | Description |
+|---|---|---:|---|
+| `--epochs` | int | `1500` | Number of training epochs. |
+| `--lr` | float | `0.01` | Learning rate. |
+| `--weight_decay` | float | `0.0005` | Optimizer weight decay (L2). |
+| `--sheaf_decay` | float or `None` | `None` | Optional decay/regularization for sheaf parameters. |
+| `--early_stopping` | int | `200` | Patience for early stopping. |
+| `--min_acc` | float | `0.0` | Minimum **test** acc on the first fold to continue training. |
+| `--stop_strategy` | `loss` \| `acc` | `loss` | Validation criterion used for early stopping. |
+
+---
+
+### 2) Model Configuration
+
+| Flag | Type / Choices | Default | Description |
+|---|---|---:|---|
+| `--d` | int | `2` | Base fiber dimension. |
+| `--layers` | int | `2` | Number of diffusion layers. |
+| `--normalised` | bool | `True` | Use a **normalised** Laplacian. |
+| `--deg_normalised` | bool | `False` | Use a **degree-normalised** Laplacian. |
+| `--linear` | bool | `False` | Learn a new Laplacian at each step. |
+| `--hidden_channels` | int | `20` | Hidden channel size. |
+| `--input_dropout` | float | `0.0` | Dropout on inputs. |
+| `--dropout` | float | `0.0` | Dropout inside the network. |
+| `--left_weights` | bool | `True` | Apply left linear layer. |
+| `--right_weights` | bool | `True` | Apply right linear layer. |
+| `--add_lp` | bool | `False` | **Adds fixed high-pass filter** in the restriction maps. *(as in source help)* |
+| `--add_hp` | bool | `False` | **Adds fixed low-pass filter** in the restriction maps. *(as in source help)* |
+| `--use_act` | bool | `True` | Apply activation in the layer. |
+| `--second_linear` | bool | `False` | Add a second linear layer. |
+| `--orth` | `matrix_exp` \| `cayley` \| `householder` \| `euler` | `householder` | Parametrisation for the orthogonal group. |
+| `--sheaf_act` | str | `tanh` | Activation used in the sheaf learner. |
+| `--edge_weights` | bool | `True` | Learn edge weights for connection Laplacian. |
+| `--sparse_learner` | bool | `False` | Use sparse learner variant (if implemented). |
+
+---
+
+### 3) Experiment Setup
+
+| Flag | Type / Choices | Default | Description |
+|---|---|---:|---|
+| `--dataset` | str | `texas` | Dataset name. |
+| `--seed` | int | `43` | Random seed. |
+| `--cuda` | int | `1` | CUDA device index. |
+| `--folds` | int | `10` | Number of cross-validation folds. |
+| `--model` | see list below | `None` | Model variant (discrete/ODE; diag/bundle/general; polynomial/non-polynomial). |
+| `--entity` | str or `None` | `None` | Weights & Biases entity (account/workspace). |
+| `--evectors` | int | `0` | Number of Laplacian positional-encoding eigenvectors to use. |
+
+**Allowed `--model` values**
+
+- **Discrete baseline:** `DiagSheaf`, `BundleSheaf`, `GeneralSheaf`  
+- **Discrete polynomial:** `DiagSheafPolynomial`, `BundleSheafPolynomial`, `GeneralSheafPolynomial`  
+- **ODE baseline:** `DiagSheafODE`, `BundleSheafODE`, `GeneralSheafODE`  
+- **ODE polynomial:** `DiagSheafODEPolynomial`, `BundleSheafODEPolynomial`, `GeneralSheafODEPolynomial`
+
+---
+
+### 4) Polynomial Filters
+
+| Flag | Type / Choices | Default | Constraints / Notes |
+|---|---|---:|---|
+| `--lambda_max_choice` | `analytic` \| `iterative` | `analytic` | How to estimate/upper-bound λ\_max. Prefer `iterative` for sheaf Laplacians. |
+| `--polynomial_type` | `Chebyshev` \| `ChebyshevType1/2/3/4` \| `Legendre` \| `Gegenbauer` \| `Jacobi` | `ChebyshevType1` | Orthogonal family for spectral filtering. |
+| `--poly_layers_K` | int | `3` | Order \(K\) of the polynomial filter (preferred). |
+| `--chebyshev_layers_K` | int | `3` | **Deprecated** (legacy Chebyshev order; kept for compatibility). |
+| `--gegenbauer_lambda` | float | `1.0` | Gegenbauer λ; **must be > 0**. |
+| `--jacobi_alpha` | float | `0.0` | Jacobi α; **must be > −1**. |
+| `--jacobi_beta` | float | `0.0` | Jacobi β; **must be > −1**. |
+
+> **Tip:** For normalized Laplacians, `λ_max ≈ 2` → `--lambda_max_choice analytic` is often fine.  
+> For **sheaf Laplacians** or custom operators, prefer `--lambda_max_choice iterative`.
+
+---
+
+### 5) ODE (Continuous-time) Controls
+
+| Flag | Type / Choices | Default | Description |
+|---|---|---:|---|
+| `--max_t` | float | `1.0` | Maximum integration time. |
+| `--int_method` | str | — | ODE solver: e.g., `dopri5`, `euler`, `rk4`, `midpoint`. |
+| `--step_size` | float | `1` | Fixed step size for fixed-step solvers. |
+| `--max_iters` | float | `100` | Maximum number of integration steps. |
+| `--adjoint_method` | str | `adaptive_heun` | Backward solver for adjoint pass. |
+| `--adjoint` | flag | `False` | Use adjoint ODE method to reduce memory footprint. |
+| `--adjoint_step_size` | float | `1` | Fixed step size for adjoint solvers. |
+| `--tol_scale` | float | `1.0` | Multiplier for absolute/relative tolerances. |
+| `--tol_scale_adjoint` | float | `1.0` | Multiplier for adjoint tolerances. |
+| `--max_nfe` | int | `1000` | Max number of function evaluations per epoch. |
+| `--no_early` | flag | `False` | Disable early stopping of the ODE integrator at test time. |
+| `--earlystopxT` | float | `3` | Multiplier for `T` to evaluate best model. |
+
+---
+
+### 6) Synthetic / Legacy Experiment Controls
+
+| Flag | Type / Choices | Default | Description |
+|---|---|---:|---|
+| `--max_test_steps` | int | `100` | Max steps for `dopri5Early` test integrator (avoid OOM). |
+| `--maps_lr` | float or `None` | `None` | Optional separate LR for map parameters. |
+| `--classes_corr` | list\<float> | `None` | Class correlation vector (comma-separated). |
+| `--num_nodes` | int | `200` | Synthetic graph: number of nodes. |
+| `--num_classes` | int | `2` | Synthetic labels: number of classes. |
+| `--het_coef` | float | `0.9` | Heterophily coefficient. |
+| `--edge_noise` | float | `0.05` | Edge noise level. |
+| `--node_degree` | int | `10` | Target node degree. |
+| `--num_feats` | int | `10` | Number of node features. |
+| `--new_synth_data` | bool | `False` | Regenerate synthetic features. |
+| `--feat_noise` | float | `0.25` | Feature noise level. |
+| `--new_synth_edges` | bool | `False` | Regenerate synthetic edges. |
+| `--use_epsilons` | bool | `True` | Use epsilon regularization/offsets (if supported). |
+| `--use_embedding` | bool | `True` | Use feature embedding. |
+| `--ellipsoid_radius` | float | `1` | Synthetic ellipsoid radius. |
+| `--just_add_noise` | bool | `False` | Only add noise to the synthetic setup. |
+| `--ellipsoids` | bool | `True` | Use ellipsoids in synthetic generator. |
+| `--rotation_invariant_sheaf_learner` | bool | `False` | Use RotationInvariantSheafLearner (O(d) maps). |
+| `--node_edge_sims_time_dependent` | bool | `False` | Time-dependent node–edge similarity features (for rotation-invariant learner). |
+
+
+
+
 ---
 
 ## 9: Datasets
@@ -293,27 +423,7 @@ python exp/run.py --dataset synthetic_exp  [other flags...]
 
 ---
 
-## 10: Reproducibility & Tips
-
-- **λmax choice:**
-  - Normalized Laplacians often allow `analytic` (upper bound ≈ **2**).
-  - For **sheaf Laplacians** or non-standard operators, prefer `iterative`.
-- **Filter degree \(K\):** Start with `K ≤ 12` for stability; increase if beneficial.
-- **Fixed splits & seeds:** Use consistent seeds and dataset splits when comparing different polynomial families.
-- **Monitoring:** Track train/val/test metrics and, if available, per-layer norms/energies for debugging oversmoothing or underfitting.
-
----
-
-## 11: Troubleshooting
-
-- **W&B Sweep warning** about `log_uniform`: replace `min/max` + `log_uniform` with `log_uniform_values`.
-- **CUDA OOM**: lower batch size, reduce `K`, or switch to Diagonal/Bundle variants.
-- **Divergence/Instability**: use `iterative` lambda, lower LR, or reduce `K`.
-- **Slow training**: start from `DiagSheafPolynomial`, cache splits, and profile data loaders.
-
----
-
-## 12: Citing
+## 10: Citing
 For citing the **Polynomial Sheaf Diffusion** paper:
 
 ```
@@ -339,7 +449,7 @@ This repository is based in part on the **Neural Sheaf Diffusion** paper:
 
 ---
 
-## License
+## 11: License
 
 See `LICENSE` for details.
 
@@ -363,91 +473,3 @@ See `LICENSE` for details.
 
 
 
-
-
-
-
-
-
-## Getting started
-
-We used `CUDA 10.2` for this project. To set up the environment, run the following command:
-
-```bash
-conda env create --file=environment_gpu.yaml
-conda activate nsd
-```
-For using another `CUDA` version, modify the version specified inside `environment_gpu.yaml`. If you like to run 
-the code in a CPU-only environment, then use `environment_cpu`. 
-
-To make sure that everything is set up correctly, you can run all the tests using:
-```bash
-pytest -v .
-```
-
-## Running experiments
-
-To run the experiments without a Weights & Biases (wandb) account, first disable `wandb` by running `wandb disabled`. 
-Then, for instance, to run the training procedure on `texas`, simply run the example script provided:
-```commandline
-sh ./exp/scripts/run_texas.sh
-```
-
-To run the experiments using `wandb`, first create a [Weights & Biases account](https://wandb.ai/site). Then run the following
-commands to log in and follow the displayed instructions:
-```bash
-wandb online
-wandb login
-```
-Then, you can run the example training procedure on `texas` via:
-```bash
-export ENTITY=<WANDB_ACCOUNT_ID>
-sh ./exp/scripts/run_texas.sh
-```
-Scripts for the other heterophilic datasets are also provided in `exp/scripts`. 
-
-### Hyperparameter Sweeps
-
-To run a hyperparameter sweep, you will need a `wandb` account. Once you have an account, you can run an example
-sweep as follows:
-```bash
-export ENTITY=<WANDB_ACCOUNT_ID>
-wandb sweep --project sheaf config/orth_webkb_sweep.yaml
-```
-like, for example: 
-```
-wandb sweep --project ChebyshevSheafs exp/scripts/sweeps/texas_sweep.yaml
-```
-This will set up the sweep for a discrete bundle model on the WebKB datasets 
-as described in the yaml config at `config/orth_webkb_sweep.yaml`.
-
-To run the sweep on a single GPU, simply run the command displayed on screen after running the sweep command above. Like, for example, 
-```
-wandb agent adavit/ChebyshevSheafs/6yzx7gxe
-```
-If you like to run the sweep on multiple GPUs, then run the following command by typing in the `SWEEP_ID` received above.
-```bash
-sh run_sweeps.sh <SWEEP_ID>
-```
-### Datasets
-
-All the necessary datasets are already downloaded in the repo. For the synthetic data to be generated you must run run.py with the option --dataset=synthetic_exp.
-
-## Credits
-
-For attribution in academic contexts, please use this bibtex entry for the original work:
-```
-@inproceedings{
- bodnar2022neural,
- title={Neural Sheaf Diffusion: A Topological Perspective on Heterophily and Oversmoothing in {GNN}s},
- author={Cristian Bodnar and Francesco Di Giovanni and Benjamin Paul Chamberlain and Pietro Li{\`o} and Michael M. Bronstein},
- booktitle={Advances in Neural Information Processing Systems},
- editor={Alice H. Oh and Alekh Agarwal and Danielle Belgrave and Kyunghyun Cho},
- year={2022},
- url={https://openreview.net/forum?id=vbPsD-BhOZ}
-}
-```
-and this one for the work done on dual and joint diffusion:
-```
-coming soon!
-```
