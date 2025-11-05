@@ -28,8 +28,9 @@ parameters:
   poly_layers_K:                      # Filter degree
     distribution: categorical
     values: [2, 3, 4, 5, 8, 12, 16]
+      
   # gegenbauer_lambda:                  # Must be >0 .
-  #   distribution: categorical
+  #   distribution: categoricalIn this yaml here ""
   #   values: [0.5, 1.0, 1.5]
   # jacobi_alpha:                       # Must be >-1 .
   #   distribution: categorical

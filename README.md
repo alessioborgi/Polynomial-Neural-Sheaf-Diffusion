@@ -137,15 +137,11 @@ Use the `--model` flag (or the `parameters.model.value` in sweeps) to select a v
 
 ## 6. Polynomial Filters
 
-PolySD applies a polynomial filter of degree `K` to a rescaled Laplacian operator. A common rescaling to \([-1,1]\) is:
-
-\[
-\tilde{L} = \frac{2}{\lambda_{\max}} L - I
-\]
-
-
-- `lambda_max_choice=analytic` uses a known bound (e.g., **2** for normalized Laplacians) or closed-form where available.
-- `lambda_max_choice=iterative` estimates \(\lambda_{\max}\) via power iteration — safer for **non-standard / sheaf Laplacians**.
+PolySD applies a polynomial filter of degree `K` to a rescaled Laplacian operator. Indeed, every Polynomial Shead Diffusion layer, gets in input the sheaf laplacian (in its normalised or non normalised version), together with `lambda-max`, which is the upper bound of the spectrum. Its value depends on the typology of sheaf laplacian:
+- If `sheaf-laplacian=normalised`: The lambda max is set as:  `lambda-max = 2`, since the sepctrum is bounded in `[0,2]`.
+- If `sheaf-laplacian=unnormalised`: The lambda max gets the value depending on the choice we we here: 
+    - `lambda_max_choice=analytic` Uses a known bound (e.g., **2** for normalized Laplacians) or closed-form where available. It is based on the Gershgorin's Theorem. 
+    - `lambda_max_choice=iterative` Estimates \(\lambda_{\max}\) via power iteration, being a safer solution for **non-standard / sheaf Laplacians**.
 
 **Supported Orthogonal Families**
 
@@ -163,12 +159,13 @@ PolySD applies a polynomial filter of degree `K` to a rescaled Laplacian operato
 - Begin with `K ∈ {4, 8, 12}`; higher `K` increases capacity **and** cost.
 - Prefer `iterative` lambda for **General** sheaf Laplacians or custom operators.
 - Gegenbauer/Jacobi add response-shape control — scan a few values (e.g., λ ∈ {0.5, 1.0, 1.5}).
+- In `homophilic settings` prefer `smaller K`, while for `heterophilic settings` prefer `larger K`. 
 
 ---
 
 ## 7: Configuration (YAML) and CLI
 
-Here is a **sweep-friendly** YAML snippet for Texas (adapted for PolySD):
+The YAML configurations are already set and are **sweep-friendly**. The part that concerns the Polynomial Filters is shown here. Remember to comment/uncomment the gagenbauer and jacobi parameters when using their family.  
 
 ```yaml
 name: texas
