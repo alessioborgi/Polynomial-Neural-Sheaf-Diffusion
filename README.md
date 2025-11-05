@@ -1,5 +1,8 @@
 # Polynomial Sheaf Diffusion (PolySD)
 
+### Copyright © 2025 Alessio Borgi, Fabrizio Silvestri, Pietro Liò
+
+
 **Polynomial Sheaf Diffusion (PolySD)** is an optimisation of **Neural Sheaf Diffusion**, obtained by replacing fixed spectral filters with **orthogonal-polynomial spectral filters**. This lets you shape diffusion dynamics with families like **Chebyshev (Types I–IV), Legendre, Gegenbauer, and Jacobi**, on both **discrete** and **ODE (continuous-time)** sheaf diffusion variants, and across **Diagonal / Bundle / General** sheaf maps.
 
 This optimisation allows to reach new **state-of-the-art accuracy performances** in **both Homophilic** and **Heterophilic Benchmarks**, and using way **less number of parameters** with higher performances with respect to Neural Sheaf Diffusion, even with NSD having more layers or hidden channels.
