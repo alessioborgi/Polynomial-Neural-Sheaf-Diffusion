@@ -403,11 +403,11 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         self.normalised = normalised
         self.deg_normalised = deg_normalised
 
-        # caches
+        # Caches.
         self.L = None
         self._lambda_max = None
 
-        # optional left/right linear "sandwich"
+        # Optional left/right linear "sandwich".
         if self.left_weights:
             self.lin_left_weights = nn.Linear(self.d, self.d, bias=False)
             nn.init.eye_(self.lin_left_weights.weight.data)
@@ -415,7 +415,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
             self.lin_right_weights = nn.Linear(self.hidden_channels, self.hidden_channels, bias=False)
             nn.init.orthogonal_(self.lin_right_weights.weight.data)
 
-        # -------- polynomial configuration --------
+        # -------- Polynomial Configuration --------
         args = {} if args is None else args
         self.polynomial_type = str(args.get("polynomial_type", "ChebyshevType1"))
         if self.polynomial_type.lower() == "chebyshev":
@@ -431,11 +431,11 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         if self.lambda_max_choice is not None:
             assert self.lambda_max_choice in ("analytic", "iterative")
 
-        # learnable mixture and high-pass reinjection
+        # Learnable mixture and high-pass reinjection.
         self.poly_logits = nn.Parameter(torch.zeros(self.K + 1))
         self.hp_alpha = nn.Parameter(torch.tensor(0.0))
 
-        # parameter sanity (match discrete)
+        # Parameter sanity (match discrete).
         if self.polynomial_type == "Gegenbauer" and not (self.gc_lambda > 0.0):
             warnings.warn("gegenbauer_lambda must be > 0; clamping to 0.1")
             self.gc_lambda = max(0.1, self.gc_lambda)
@@ -444,7 +444,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
             self.jac_alpha = max(self.jac_alpha, -0.9)
             self.jac_beta  = max(self.jac_beta,  -0.9)
 
-    # --- wiring / caches ---
+    # --- Wiring / Caches ---
 
     def update_laplacian_builder(self, laplacian_builder):
         self.edge_index = laplacian_builder.edge_index
@@ -467,7 +467,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         else:
             self._lambda_max = _estimate_largest_eig(idx, vals, n_rows)
 
-    # --- operators ---
+    # --- Operators ---
 
     def _apply_L(self, idx, vals, x):
         return _spmm(idx, vals, x.size(0), x)
@@ -476,7 +476,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         Lx = self._apply_L(idx, vals, x)
         return (2.0 / self._lambda_max) * Lx - x
 
-    # --- polynomial evaluation p(L̂) x ---
+    # --- Polynomial Evaluation p(L̂) x ---
 
     def _poly_eval(self, idx, vals, x):
         K = self.K
@@ -486,7 +486,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         def add(acc, k, vec): return acc + (w[k] * vec)
         poly = self.polynomial_type
 
-        # Chebyshev family
+        # Chebyshev Family.
         if poly in ("ChebyshevType1", "Chebyshev"):
             T0 = x
             out = w[0] * T0
@@ -574,7 +574,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
     # --- ODE RHS ---
 
     def forward(self, t, x):
-        # Build or refresh L (nonlinear dynamics or first call)
+        # Build or refresh L (nonlinear dynamics or first call).
         if self.nonlinear or self.L is None:
             x_maps = x.view(self.graph_size, -1)
             maps = self.sheaf_learner(x_maps, self.edge_index)
@@ -589,7 +589,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         else:
             L = self.L
 
-        # optional linear sandwich
+        # Optional linear sandwich.
         if self.left_weights:
             x = x.t().reshape(-1, self.d)
             x = self.lin_left_weights(x)
@@ -597,7 +597,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         if self.right_weights:
             x = self.lin_right_weights(x)
 
-        # polynomial field + HP reinjection
+        # Polynomial field + HP reinjection.
         idx, vals = L
         px = self._poly_eval(idx, vals, x)
         out = -px
@@ -610,7 +610,7 @@ class LaplacianODEFunc_Polynomial(nn.Module):
         return out
 
 
-# ------------------------------ ODE wrapper ------------------------------
+# ------------------------------ ODE Wrapper ------------------------------
 
 class ODEBlock_Polynomial(nn.Module):
     """ODE integrator wrapper (polynomial RHS)."""
@@ -656,7 +656,7 @@ class ODEBlock_Polynomial(nn.Module):
         return z
 
 
-# =============================== Models (continuous, polynomial) ===============================
+# =============================== Models (Continuous, Polynomial) ===============================
 
 class GraphLaplacianDiffusion_Polynomial(SheafDiffusion):
     """Weighted graph Laplacian diffusion (d=1) with polynomial spectral filter."""

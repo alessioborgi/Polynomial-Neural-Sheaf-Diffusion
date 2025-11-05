@@ -11,72 +11,72 @@ class SheafDiffusion(nn.Module):
         # ---- Core graph / fiber config ---------------------------------------------------------
         assert args['d'] > 0, "Fiber dimension d must be > 0"
         self.d = args['d']
-        self.edge_index = edge_index                           # [2, E]
-        self.add_lp = args.get('add_lp', False)                # add a global low-pass channel
-        self.add_hp = args.get('add_hp', False)                # add a global high-pass channel
+        self.edge_index = edge_index                           # [2, E].
+        self.add_lp = args.get('add_lp', False)                # Add a global low-pass channel.
+        self.add_hp = args.get('add_hp', False)                # Add a global high-pass channel.
 
-        # Final fiber size = d (+ optional lp / hp channels)
+        # Final fiber size = d (+ optional lp / hp channels).
         self.final_d = self.d + (1 if self.add_hp else 0) + (1 if self.add_lp else 0)
 
         # ---- Runtime / dataset info ------------------------------------------------------------
         self.device = args['device']
-        self.graph_size = args['graph_size']                   # number of nodes
-        self.layers = args['layers']                           # diffusion layers
+        self.graph_size = args['graph_size']                   # Number of nodes.
+        self.layers = args['layers']                           # Diffusion layers.
 
-        # Laplacian normalizations
-        self.normalised = args['normalised']                   # symmetric normalization (D^{-1/2} L D^{-1/2})
-        self.deg_normalised = args['deg_normalised']           # degree normalization (D^{-1} L)
+        # Laplacian normalizations.
+        self.normalised = args['normalised']                   # symmetric normalization (D^{-1/2} L D^{-1/2}).
+        self.deg_normalised = args['deg_normalised']           # degree normalization (D^{-1} L).
 
-        # Nonlinearity regime: if linear=False we rebuild sheaf at each layer
+        # Nonlinearity regime: if linear=False we rebuild sheaf at each layer.
         self.nonlinear = not args['linear']
 
-        # Dropouts / activations
-        self.input_dropout = args.get('input_dropout', 0.0)    # on raw node features
-        self.dropout = args.get('dropout', 0.0)                # between diffusion steps
+        # Dropouts / activations.
+        self.input_dropout = args.get('input_dropout', 0.0)    # On raw node features.
+        self.dropout = args.get('dropout', 0.0)                # Between diffusion steps.
         self.use_act = args.get('use_act', True)
 
-        # Linear “sandwich” flags around diffusion
+        # Linear “sandwich” flags around diffusion.
         self.left_weights = args.get('left_weights', True)
         self.right_weights = args.get('right_weights', True)
 
-        # Sheaf learner specifics
+        # Sheaf learner specifics.
         self.sparse_learner = args.get('sparse_learner', False)
         self.sheaf_act = args.get('sheaf_act', "tanh")
         self.second_linear = args.get('second_linear', False)
-        self.orth_trans = args.get('orth', 'householder')      # orthogonal parameterization type (used by bundle/general)
-        self.use_edge_weights = args.get('edge_weights', True) # learn scalar edge weights (bundle/general)
+        self.orth_trans = args.get('orth', 'householder')      # Orthogonal parameterization type (used by bundle/general).
+        self.use_edge_weights = args.get('edge_weights', True) # Learn scalar edge weights (bundle/general).
         self.use_embedding = args.get('use_embedding', True)
 
-        # Feature dims
+        # Feature dims.
         self.input_dim = args['input_dim']
         self.hidden_channels = args['hidden_channels']
         self.output_dim = args['output_dim']
 
-        # ODE options (for continuous variants)
+        # ODE options (for continuous variants).
         self.t = args.get('max_t', 1.0)
         self.time_range = torch.tensor([0.0, self.t], device=self.device)
 
-        # Will be set by subclasses to a builder object that can generate a sparse Laplacian
+        # Will be set by subclasses to a builder object that can generate a sparse Laplacian.
         self.laplacian_builder = None
 
         # ---- Polynomial spectral filter configuration -----------------------------------------
-        # Generic configuration (Chebyshev as default)
+        # Generic configuration (Chebyshev as default).
         self.lambda_max_choice = args.get('lambda_max_choice', 'analytic')
-        # Backward compat: keep chebyshev_layers_K, but prefer poly_layers_K when present
+        # Backward compat: keep chebyshev_layers_K, but prefer poly_layers_K when present.
         self.chebyshev_layers_K = args.get('chebyshev_layers_K', 3)
         self.poly_layers_K = args.get('poly_layers_K', self.chebyshev_layers_K)
         self.polynomial_type = args.get('polynomial_type', 'ChebyshevType1')
 
-        # Family-specific knobs (no-ops unless your subclass uses them)
+        # Family-specific knobs (no-ops unless your subclass uses them).
         self.gegenbauer_lambda = args.get('gegenbauer_lambda', 1.0)  # λ > 0
         self.jacobi_alpha = args.get('jacobi_alpha', 0.0)            # α > -1
         self.jacobi_beta = args.get('jacobi_beta', 0.0)              # β > -1
 
-        # No rotation-invariant path: just use plain dropout for sheaf learners
+        # No rotation-invariant path: just use plain dropout for sheaf learners.
         self.sheaf_dropout = self.dropout
 
         # ---- Hidden “flattened fiber” dimension ------------------------------------------------
-        # If no explicit dim_list is provided, default to [final_d, hidden_channels]
+        # If no explicit dim_list is provided, default to [final_d, hidden_channels].
         dim_list = args.get('dim_list', [])
         if not dim_list:
             dim_list = [self.final_d, self.hidden_channels]
@@ -88,7 +88,7 @@ class SheafDiffusion(nn.Module):
         self.hidden_dim = hidden_dim
 
     # --------------------------------------------------------------------------------------------
-    # Utility methods used by discrete models
+    # Utility methods used by Discrete Models.
     # --------------------------------------------------------------------------------------------
     def update_edge_index(self, edge_index):
         """
