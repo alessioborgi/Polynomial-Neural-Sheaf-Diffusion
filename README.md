@@ -1,9 +1,9 @@
 <div align="center">
 # <b>Polynomial Neural Sheaf Diffusion: A Spectral Polynomial Diffusion Approach on Cellular Sheaves
 
-[Alessio Borgi](https://scholar.google.com/citations?hl=it&user=Ds4ktdkAAAAJ)<sup>*</sup>, [Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ&hl=it&oi=ao), [Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ&hl=it&oi=ao)
+[Alessio Borgi](https://scholar.google.com/citations?hl=it&user=Ds4ktdkAAAAJ)<sup>*</sup><sup>1</sup><sup>2</sup>, [Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ&hl=it&oi=ao)<sup>1</sup>, [Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ&hl=it&oi=ao)<sup>2</sup>
 
-Sapienza University of Rome
+<sup>1</sup>Sapienza University of Rome, <sup>2</sup> University of Cambridge
 <p>
   <a href="mailto:borgi@diag.uniroma1.it">borgi@diag.uniroma1.it</a>,
   <a href="mailto:fsilvestri@diag.uniroma1.it">fsilvestri@diag.uniroma1.it</a>,
@@ -12,9 +12,10 @@ Sapienza University of Rome
 
 <p align="center"><sup>*</sup>Corresponding author</p>
 
-[//]: # "Comment" ### <b>[CVPR 2025](https://cvpr.thecvf.com/) [Workshop on AI for Creative Visual Content Generation, Editing, and Understanding](https://cveu.github.io/)
-[//]: # "Comment" ### <b>[Published in 2025 IEEE-CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)](https://cveu.github.io/)
- [//]: # "Comment" ### <b>[Official CVPR 2025 Workshop Procedings](https://cveu.github.io/)
+<!--- ### <b>[CVPR 2025](https://cvpr.thecvf.com/) [Workshop on AI for Creative Visual Content Generation, Editing, and Understanding](https://cveu.github.io/)
+      ### <b>[Published in 2025 IEEE-CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)](https://cveu.github.io/)
+      ### <b>[Official CVPR 2025 Workshop Procedings](https://cveu.github.io/)
+-->
 
 </div>
 
