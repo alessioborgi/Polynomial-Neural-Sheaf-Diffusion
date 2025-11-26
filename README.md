@@ -1,5 +1,51 @@
 # Polynomial Sheaf Diffusion (PolySD)
 
+[Alessio Borgi](https://scholar.google.com/citations?hl=it&user=Ds4ktdkAAAAJ)<sup>*</sup>, [Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ&hl=it&oi=ao), [Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ&hl=it&oi=ao)
+
+Sapienza University of Rome
+<p>
+  <a href="mailto:borgi@diag.uniroma1.it">borgi@diag.uniroma1.it</a>,
+  <a href="mailto:fsilvestri@diag.uniroma1.it">fsilvestri@diag.uniroma1.it</a>,
+  <a href="mailto:pl219@cam.ac.uk">pl219@cam.ac.uk</a>
+</p>
+
+<p align="center"><sup>*</sup>Corresponding author</p>
+
+### <b>[CVPR 2025](https://cvpr.thecvf.com/) [Workshop on AI for Creative Visual Content Generation, Editing, and Understanding](https://cveu.github.io/)
+### <b>[Published in 2025 IEEE-CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)](https://cveu.github.io/)
+### <b>[Official CVPR 2025 Workshop Procedings](https://cveu.github.io/)
+
+</div>
+
+
+</div>
+
+<p align="center">
+  <a href="https://ieeexplore.ieee.org/document/11147719">
+    <img src="https://img.shields.io/badge/CVPR%202025-IEEE CVF CVPRW-blue" alt="CVPR 2025 Workshop Accepted" style="height: 25px; margin-right: 5px;">
+  </a>
+  <a href="https://arxiv.org/abs/2503.23234">
+    <img src="https://img.shields.io/badge/arXiv-2503.23234-orange" alt="arXiv" style="height: 25px; margin-right: 5px;">
+  </a>
+  <a href="https://alessioborgi.github.io/Z-SASLM.github.io/">
+    <img src="https://img.shields.io/badge/Website-Project-green?logo=githubpages&logoColor=white" alt="Website" style="height: 25px; margin-right: 5px;">
+  </a>
+  <a href="https://huggingface.co/papers/2503.23234">
+    <img src="https://img.shields.io/badge/HuggingFace-Papers-blue?logo=huggingface" alt="Hugging Face" style="height: 25px; margin-right: 5px;">
+  </a>
+  <a href="https://www.researchgate.net/publication/390303255_Z-SASLM_Zero-Shot_Style-Aligned_SLI_Blending_Latent_Manipulation">
+    <img src="https://img.shields.io/badge/ResearchGate-Paper-00CCBB?logo=ResearchGate&logoColor=white" alt="ResearchGate" style="height: 25px; margin-right: 5px;">
+  </a>
+  <a href="https://paperswithcode.com/paper/z-saslm-zero-shot-style-aligned-sli-blending">
+    <img src="https://img.shields.io/badge/Papers%20with%20Code-Enabled-9cf?logo=paperswithcode&logoColor=white" alt="Papers with Code" style="height: 25px; margin-right: 5px;">
+  </a>
+  <a href="https://www.academia.edu/128519694/Z_SASLM_Zero_Shot_Style_Aligned_SLI_Blending_Latent_Manipulation">
+    <img src="https://img.shields.io/badge/Academia-Visit-blue" alt="Academia.edu" style="height: 25px;">
+  </a>
+</p>
+
+
+---
 ### Copyright © 2025 Alessio Borgi, Fabrizio Silvestri, Pietro Liò
 
 
