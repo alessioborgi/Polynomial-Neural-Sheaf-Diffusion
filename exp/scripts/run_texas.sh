@@ -14,7 +14,7 @@ python -m exp.run \
     --input_dropout=0.0 \
     --dropout=0.7 \
     --use_act=True \
-    --model=BundleSheafChebyshev \
+    --model=DiagSheafPolynomial \
     --normalised=True \
     --deg_normalised=False \
     --sparse_learner=True \
