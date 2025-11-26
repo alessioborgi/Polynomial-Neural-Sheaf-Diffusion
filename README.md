@@ -1,7 +1,7 @@
 <div align="center">
 # <b>Polynomial Neural Sheaf Diffusion: A Spectral Polynomial Diffusion Approach on Cellular Sheaves
 
-[Alessio Borgi](https://scholar.google.com/citations?hl=it&user=Ds4ktdkAAAAJ)<sup>*</sup><sup>1</sup><sup>2</sup>, [Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ&hl=it&oi=ao)<sup>1</sup>, [Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ&hl=it&oi=ao)<sup>2</sup>
+[Alessio Borgi](https://scholar.google.com/citations?hl=it&user=Ds4ktdkAAAAJ)<sup>*</sup>,<sup>1</sup>,<sup>2</sup>, [Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ&hl=it&oi=ao)<sup>1</sup>, [Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ&hl=it&oi=ao)<sup>2</sup>
 
 <sup>1</sup>Sapienza University of Rome, <sup>2</sup> University of Cambridge
 <p>
@@ -23,15 +23,19 @@
 </div>
 
 <p align="center">
+  <!---
   <a href="https://ieeexplore.ieee.org/document/11147719">
     <img src="https://img.shields.io/badge/CVPR%202025-IEEE CVF CVPRW-blue" alt="CVPR 2025 Workshop Accepted" style="height: 25px; margin-right: 5px;">
   </a>
+  -->
   <a href="https://arxiv.org/abs/2503.23234">
     <img src="https://img.shields.io/badge/arXiv-2503.23234-orange" alt="arXiv" style="height: 25px; margin-right: 5px;">
   </a>
+  <!---
   <a href="https://alessioborgi.github.io/Z-SASLM.github.io/">
     <img src="https://img.shields.io/badge/Website-Project-green?logo=githubpages&logoColor=white" alt="Website" style="height: 25px; margin-right: 5px;">
   </a>
+  -->
   <a href="https://huggingface.co/papers/2503.23234">
     <img src="https://img.shields.io/badge/HuggingFace-Papers-blue?logo=huggingface" alt="Hugging Face" style="height: 25px; margin-right: 5px;">
   </a>
