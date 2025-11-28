@@ -83,7 +83,7 @@ def get_parser():
                         help="How to estimate/upper-bound λ_max for polynomial spectral filters.")
     parser.add_argument("--polynomial_type", type=str, default="ChebyshevType1",
                         choices=["Chebyshev", "ChebyshevType1", "ChebyshevType2",
-                                 "ChebyshevType3", "ChebyshevType4",
+                                 "ChebyshevType3", "ChebyshevType4", "ChebyshevInterpolation",
                                  "Legendre", "Gegenbauer", "Jacobi"],
                         help="Polynomial family for spectral filtering.")
     # General order K (preferred)
