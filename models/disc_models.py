@@ -1123,11 +1123,6 @@ class DiscreteGeneralSheafDiffusionChebyshev(SheafDiffusion):
 class DiscreteDiagSheafDiffusionPolynomial(PolynomialSheafDiffusion):
     """Discrete Sheaf Diffusion with diagonal maps + configurable polynomial spectral filter.
 
-    polynomial_type ∈ {
-        'Chebyshev', 'ChebyshevType1', 'ChebyshevType2', 'ChebyshevType3', 'ChebyshevType4',
-        'Legendre', 'Gegenbauer', 'Jacobi'
-    }
-
     - Chebyshev / ChebyshevType1: T_k (1st kind)
     - ChebyshevType2: U_k  (2nd kind)
     - ChebyshevType3: V_k  (3rd kind)

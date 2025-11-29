@@ -100,6 +100,8 @@ def get_parser():
                         help="α parameter for Jacobi (must be > -1).")
     parser.add_argument("--jacobi_beta", type=float, default=0.0,
                         help="β parameter for Jacobi (must be > -1).")
+    parser.add_argument("--interpolation_scale", type=float, default=1.0,
+                        help="scale for Chebyshev Interpolation polynomial filters. Values between (-scale,scale)")
 
     # ---------- ODE args ----------
     parser.add_argument('--max_t', type=float, default=1.0, help="Maximum integration time.")

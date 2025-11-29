@@ -411,6 +411,7 @@ In the following, we present a **Hyperparameter Full Reference**:
 | `--gegenbauer_lambda` | float | `1.0` | Gegenbauer λ; **must be > 0**. |
 | `--jacobi_alpha` | float | `0.0` | Jacobi α; **must be > −1**. |
 | `--jacobi_beta` | float | `0.0` | Jacobi β; **must be > −1**. |
+| `--interpolation_scale` | float | `1.0` | keeps all predicted interpolation values in (-scale, scale) |
 
 > **Tip:** For normalized Laplacians, `λ_max ≈ 2` → `--lambda_max_choice analytic` is often fine.  
 > For **sheaf Laplacians** or custom operators, prefer `--lambda_max_choice iterative`.

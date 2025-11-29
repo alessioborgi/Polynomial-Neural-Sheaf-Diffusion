@@ -10,14 +10,22 @@ class PolynomialSheafDiffusion(SheafDiffusion):
     Inherits from SheafDiffusion and implements polynomial filters.
     Provides poly_eval, _apply_L and _apply_Lhat. That implement various 
     polynomial bases:
-    - Chebyshev Type 1,2,3,4
-    - Chebyshev Interpolation
-    - Legendre
-    - Gegenbauer
-    - Jacobi
+        - Chebyshev / ChebyshevType1: T_k (1st kind)
+        - ChebyshevType2: U_k  (2nd kind)
+        - ChebyshevType3: V_k  (3rd kind)
+        - ChebyshevType4: W_k  (4th kind)
+        - Legendre:       P_k
+        - Gegenbauer:     C_k^{(λ)} with λ>0 (args['gegenbauer_lambda'])
+        - Jacobi:         P_k^{(α,β)} with α,β>-1 (args['jacobi_alpha'], args['jacobi_beta'])
+
+    polynomial_type ∈ {
+        'Chebyshev', 'ChebyshevType1', 'ChebyshevType2', 'ChebyshevType3', 'ChebyshevType4',
+        'Legendre', 'Gegenbauer', 'Jacobi'
+    }
 
     Further implements estimation of largest eigenvalue via power iteration.
 
+    
     What is remained to implement in child classes, depending on sheaf type::
     self.lambda_max computation depending on sheaf laplacian type.
     linear maps, sheaf learners, laplacian builders, residual, epsilons, forward,
