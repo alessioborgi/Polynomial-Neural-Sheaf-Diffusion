@@ -71,7 +71,11 @@ class PolynomialSheafDiffusion(SheafDiffusion):
         # Precompute DCT matrix for Chebyshev Interpolation
         if self.polynomial_type == 'ChebyshevInterpolation':
             # scale parameter for learned function values, can be adapted. lower scale -> smoother, higher -> more osc
-            self.w_scale = nn.Parameter(torch.tensor(args.get('interpolation_scale', 1.0)))
+            scale = args.get('interpolation_scale', 1.0)
+            if scale is None:
+                scale = 1.0
+
+            self.w_scale = nn.Parameter(torch.tensor(float(scale)))
             j = torch.arange(self.K + 1, dtype=torch.float32)
             k = torch.arange(self.K + 1, dtype=torch.float32)
             # cos(pi * k * (j + 0.5) / (K + 1))  -> shape (K+1, K+1)
