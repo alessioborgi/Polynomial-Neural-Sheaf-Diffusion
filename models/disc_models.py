@@ -11,7 +11,7 @@ from torch import nn
 from models.sheaf_base import SheafDiffusion
 from models.polynomial_sheaf_base import PolynomialSheafDiffusion
 from models import laplacian_builders as lb
-from models.sheaf_models import LocalConcatSheafLearner, EdgeWeightLearner, LocalConcatSheafLearnerVariant, RotationInvariantSheafLearner
+from models.sheaf_models import LocalConcatSheafLearner, EdgeWeightLearner, RotationInvariantSheafLearner
 from lib import laplace as lap
 from models.orthogonal import Orthogonal
 
@@ -50,8 +50,7 @@ class DiscreteDiagSheafDiffusion(SheafDiffusion):
 
             if self.sparse_learner:
                 # Sparse: Learns per-edge diagonal maps via LocalConcat variant.
-                self.sheaf_learners.append(LocalConcatSheafLearnerVariant(self.final_d,
-                    self.hidden_channels, out_shape=(self.d,), sheaf_act=self.sheaf_act))
+                self.sheaf_learners.append(LocalConcatSheafLearner(out_shape=(self.d,), sheaf_act=self.sheaf_act))
                 
             # elif self.rotation_learner:
             #     # Rotation-Invariant: Learns per-edge diagonal maps via RotationInvariantSheafLearner.
@@ -201,8 +200,7 @@ class DiscreteBundleSheafDiffusion(SheafDiffusion):
             if self.sparse_learner:
                 # Sparse: Learns per-edge bundle-sheaf maps via LocalConcatSheafLearnerVariant.
                 # It usses a variant of the local-concatenation trick to predict each edge’s diagonal map from the two endpoint features.
-                self.sheaf_learners.append(LocalConcatSheafLearnerVariant(self.final_d,
-                    self.hidden_channels, out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act))
+                self.sheaf_learners.append(LocalConcatSheafLearner(out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act))
             
             # elif self.rotation_learner:
             #     # Rotation-Invariant: Learns per-edge bundle-sheaf maps via RotationInvariantSheafLearner.
@@ -224,7 +222,7 @@ class DiscreteBundleSheafDiffusion(SheafDiffusion):
 
             # If you have asked to learn per-edge weights (to re-weight the Laplacian beyond the connection maps), add the edge weight learner.    
             if self.use_edge_weights:
-                self.weight_learners.append(EdgeWeightLearner(self.hidden_dim, edge_index))
+                self.weight_learners.append(EdgeWeightLearner(edge_index))
         
         # 3) Connection Laplacian Builder instantiation.        
         self.laplacian_builder = lb.NormConnectionLaplacianBuilder(
@@ -355,8 +353,7 @@ class DiscreteGeneralSheafDiffusion(SheafDiffusion):
             # Sparse: Learns per-edge sheaf-maps via LocalConcatSheafLearnerVariant.
             # It learns each full d×d map via a two-stage concatenation variant.
             if self.sparse_learner:
-                self.sheaf_learners.append(LocalConcatSheafLearnerVariant(self.final_d,
-                    self.hidden_channels, out_shape=(self.d, self.d), sheaf_act=self.sheaf_act))
+                self.sheaf_learners.append(LocalConcatSheafLearner(out_shape=(self.d, self.d), sheaf_act=self.sheaf_act))
             # Rotation-Invariant: Learns per-edge sheaf-maps via RotationInvariantSheafLearner.
             # It predicts a parameter vector which is turned into an orthogonal d×d (but here only if you set it to produce full maps).      
             # elif self.rotation_learner:
@@ -561,9 +558,7 @@ class DiscreteDiagSheafDiffusionChebyshev(SheafDiffusion):
             if self.sparse_learner:
                 # Sparse: Learns per-edge diagonal maps via LocalConcat variant.
                 self.sheaf_learners.append(
-                    LocalConcatSheafLearnerVariant(self.final_d,
-                                                   self.hidden_channels,
-                                                   out_shape=(self.d,),
+                    LocalConcatSheafLearner(out_shape=(self.d,),
                                                    sheaf_act=self.sheaf_act)
                 )
             # elif self.rotation_learner:
@@ -753,7 +748,7 @@ class DiscreteBundleSheafDiffusionChebyshev(SheafDiffusion):
         for _ in range(num_sheaf_learners):
             if self.sparse_learner:
                 self.sheaf_learners.append(
-                    LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
+                    LocalConcatSheafLearner(
                                                    out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
                 )
             # elif self.rotation_learner:
@@ -770,7 +765,7 @@ class DiscreteBundleSheafDiffusionChebyshev(SheafDiffusion):
                                             sheaf_act=self.sheaf_act)
                 )
             if self.use_edge_weights:
-                self.weight_learners.append(EdgeWeightLearner(self.hidden_dim, edge_index))
+                self.weight_learners.append(EdgeWeightLearner(edge_index))
 
         # ---- Laplacian builder ----
         self.laplacian_builder = lb.NormConnectionLaplacianBuilder(
@@ -966,7 +961,7 @@ class DiscreteGeneralSheafDiffusionChebyshev(SheafDiffusion):
         for _ in range(num_sheaf_learners):
             if self.sparse_learner:
                 self.sheaf_learners.append(
-                    LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
+                    LocalConcatSheafLearner(
                                                    out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
                 )
             else:
@@ -1182,10 +1177,7 @@ class DiscreteDiagSheafDiffusionPolynomial(PolynomialSheafDiffusion):
         for _ in range(num_learners):
             if self.sparse_learner:
                 self.sheaf_learners.append(
-                    LocalConcatSheafLearnerVariant(self.final_d,
-                                                   self.hidden_channels,
-                                                   out_shape=(self.d,),
-                                                   sheaf_act=self.sheaf_act)
+                    LocalConcatSheafLearner(out_shape=(self.d,), sheaf_act=self.sheaf_act)
                 )
             else:
                 self.sheaf_learners.append(
@@ -1328,7 +1320,7 @@ class DiscreteBundleSheafDiffusionPolynomial(PolynomialSheafDiffusion):
         for _ in range(num_sheaf_learners):
             if self.sparse_learner:
                 self.sheaf_learners.append(
-                    LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
+                    LocalConcatSheafLearner(
                                                    out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
                 )
             else:
@@ -1338,7 +1330,7 @@ class DiscreteBundleSheafDiffusionPolynomial(PolynomialSheafDiffusion):
                                             sheaf_act=self.sheaf_act)
                 )
             if self.use_edge_weights:
-                self.weight_learners.append(EdgeWeightLearner(self.hidden_dim, edge_index))
+                self.weight_learners.append(EdgeWeightLearner(edge_index))
 
         # ---- Laplacian Builder ----
         self.laplacian_builder = lb.NormConnectionLaplacianBuilder(
@@ -1543,7 +1535,7 @@ class DiscreteGeneralSheafDiffusionPolynomial(PolynomialSheafDiffusion):
         for _ in range(num_sheaf_learners):
             if self.sparse_learner:
                 self.sheaf_learners.append(
-                    LocalConcatSheafLearnerVariant(self.final_d, self.hidden_channels,
+                    LocalConcatSheafLearner(
                                                    out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
                 )
             else:

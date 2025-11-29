@@ -10,7 +10,6 @@ import torch_sparse
 
 from torch import nn
 from models.sheaf_base import SheafDiffusion
-from models.polynomial_sheaf_base import PolynomialSheafDiffusion
 from models import laplacian_builders as lb
 from models.sheaf_models import LocalConcatSheafLearner, EdgeWeightLearner
 from torchdiffeq import odeint
@@ -187,7 +186,7 @@ class DiagSheafDiffusion(SheafDiffusion):
             self.lin12 = nn.Linear(self.hidden_dim, self.hidden_dim)
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)
 
-        self.sheaf_learner = LocalConcatSheafLearner(self.hidden_dim, out_shape=(self.d,), sheaf_act=self.sheaf_act)
+        self.sheaf_learner = LocalConcatSheafLearner(out_shape=(self.d,), sheaf_act=self.sheaf_act)
         self.laplacian_builder = lb.DiagLaplacianBuilder(self.graph_size, edge_index, d=self.d,
                                                          normalised=self.normalised,
                                                          deg_normalised=self.deg_normalised,
@@ -234,8 +233,7 @@ class BundleSheafDiffusion(SheafDiffusion):
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)
 
         self.weight_learner = EdgeWeightLearner(self.hidden_dim, edge_index) if self.use_edge_weights else None
-        self.sheaf_learner = LocalConcatSheafLearner(self.hidden_dim, out_shape=(self.get_param_size(),),
-                                                     sheaf_act=self.sheaf_act)
+        self.sheaf_learner = LocalConcatSheafLearner(out_shape=(self.get_param_size(),),sheaf_act=self.sheaf_act)
         self.laplacian_builder = lb.NormConnectionLaplacianBuilder(
             self.graph_size, edge_index, d=self.d, add_hp=self.add_hp,
             add_lp=self.add_lp, orth_map=self.orth_trans)
@@ -286,8 +284,7 @@ class GeneralSheafDiffusion(SheafDiffusion):
             self.lin12 = nn.Linear(self.hidden_dim, self.hidden_dim)
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)
 
-        self.sheaf_learner = LocalConcatSheafLearner(
-            self.hidden_dim, out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
+        self.sheaf_learner = LocalConcatSheafLearner(out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
         self.laplacian_builder = lb.GeneralLaplacianBuilder(
             self.graph_size, edge_index, d=self.d, add_lp=self.add_lp, add_hp=self.add_hp,
             normalised=self.normalised, deg_normalised=self.deg_normalised)
@@ -336,10 +333,29 @@ class GeneralSheafDiffusion(SheafDiffusion):
 ############################################################# POLYNOMIAL SHEAF DIFFUSION ##################################################################
 ############################################################################################################################################################
 
+# ------------------------------ helpers ------------------------------
+
+def _spmm(idx, vals, n, x):
+    """Sparse matmul: (n×n) · (n×h) -> (n×h)."""
+    return torch_sparse.spmm(idx, vals, n, n, x)
+
+@torch.no_grad()
+def _estimate_largest_eig(idx, vals, n, iters: int = 30, eps: float = 1e-9):
+    """Power iteration for λ_max(L)."""
+    device = vals.device
+    v = torch.randn(n, 1, device=device)
+    v = v / (v.norm() + eps)
+    for _ in range(iters):
+        v = _spmm(idx, vals, n, v)
+        v = v / (v.norm() + eps)
+    w = _spmm(idx, vals, n, v)
+    lam = (v.t() @ w) / (v.t() @ v)
+    return lam.abs().item()
+
 
 # --------------------------- ODE RHS (polynomial) ---------------------------
 
-class LaplacianODEFunc_Polynomial(PolynomialSheafDiffusion):
+class LaplacianODEFunc_Polynomial(nn.Module):
     """
     Polynomial-filter sheaf diffusion:
 
@@ -399,7 +415,33 @@ class LaplacianODEFunc_Polynomial(PolynomialSheafDiffusion):
 
         # -------- Polynomial Configuration --------
         args = {} if args is None else args
-        
+        self.polynomial_type = str(args.get("polynomial_type", "ChebyshevType1"))
+        if self.polynomial_type.lower() == "chebyshev":
+            self.polynomial_type = "ChebyshevType1"
+        self.K = int(args.get("poly_layers_K", args.get("chebyshev_layers_K", 15)))
+
+        self.gc_lambda = float(args.get("gegenbauer_lambda", 1.0))  # > 0
+        self.jac_alpha = float(args.get("jacobi_alpha", 0.0))       # > -1
+        self.jac_beta  = float(args.get("jacobi_beta", 0.0))        # > -1
+        self._eps = 1e-8
+
+        self.lambda_max_choice = args.get("lambda_max_choice", "analytic")
+        if self.lambda_max_choice is not None:
+            assert self.lambda_max_choice in ("analytic", "iterative")
+
+        # Learnable mixture and high-pass reinjection.
+        self.poly_logits = nn.Parameter(torch.zeros(self.K + 1))
+        self.hp_alpha = nn.Parameter(torch.tensor(0.0))
+
+        # Parameter sanity (match discrete).
+        if self.polynomial_type == "Gegenbauer" and not (self.gc_lambda > 0.0):
+            warnings.warn("gegenbauer_lambda must be > 0; clamping to 0.1")
+            self.gc_lambda = max(0.1, self.gc_lambda)
+        if self.polynomial_type == "Jacobi" and not (self.jac_alpha > -1.0 and self.jac_beta > -1.0):
+            warnings.warn("Jacobi requires alpha,beta > -1; clamping to -0.9")
+            self.jac_alpha = max(self.jac_alpha, -0.9)
+            self.jac_beta  = max(self.jac_beta,  -0.9)
+
     # --- Wiring / Caches ---
 
     def update_laplacian_builder(self, laplacian_builder):
@@ -421,9 +463,111 @@ class LaplacianODEFunc_Polynomial(PolynomialSheafDiffusion):
             deg.scatter_add_(0, self.edge_index[0], ones)
             self._lambda_max = 2.0 * deg.max().item()
         else:
-            self._lambda_max = self.estimate_largest_eig(idx, vals, n_rows)
+            self._lambda_max = _estimate_largest_eig(idx, vals, n_rows)
 
+    # --- Operators ---
 
+    def _apply_L(self, idx, vals, x):
+        return _spmm(idx, vals, x.size(0), x)
+
+    def _apply_Lhat(self, idx, vals, x):
+        Lx = self._apply_L(idx, vals, x)
+        return (2.0 / self._lambda_max) * Lx - x
+
+    # --- Polynomial Evaluation p(L̂) x ---
+
+    def _poly_eval(self, idx, vals, x):
+        K = self.K
+        w = F.softmax(self.poly_logits, dim=0)
+        Lhat = lambda v: self._apply_Lhat(idx, vals, v)
+
+        def add(acc, k, vec): return acc + (w[k] * vec)
+        poly = self.polynomial_type
+
+        # Chebyshev Family.
+        if poly in ("ChebyshevType1", "Chebyshev"):
+            T0 = x
+            out = w[0] * T0
+            if K >= 1:
+                T1 = Lhat(x); out = add(out, 1, T1)
+                for k in range(1, K):
+                    LT1 = Lhat(T1); Tk1 = 2.0 * LT1 - T0
+                    out = add(out, k + 1, Tk1); T0, T1 = T1, Tk1
+            return out
+
+        if poly == "ChebyshevType2":
+            U0 = x; out = w[0] * U0
+            if K >= 1:
+                U1 = 2.0 * Lhat(x); out = add(out, 1, U1)
+                for k in range(1, K):
+                    LU1 = Lhat(U1); Uk1 = 2.0 * LU1 - U0
+                    out = add(out, k + 1, Uk1); U0, U1 = U1, Uk1
+            return out
+
+        if poly == "ChebyshevType3":
+            V0 = x; out = w[0] * V0
+            if K >= 1:
+                V1 = 2.0 * Lhat(x) - x; out = add(out, 1, V1)
+                for k in range(1, K):
+                    LV1 = Lhat(V1); Vk1 = 2.0 * LV1 - V0
+                    out = add(out, k + 1, Vk1); V0, V1 = V1, Vk1
+            return out
+
+        if poly == "ChebyshevType4":
+            W0 = x; out = w[0] * W0
+            if K >= 1:
+                W1 = 2.0 * Lhat(x) + x; out = add(out, 1, W1)
+                for k in range(1, K):
+                    LW1 = Lhat(W1); Wk1 = 2.0 * LW1 - W0
+                    out = add(out, k + 1, Wk1); W0, W1 = W1, Wk1
+            return out
+
+        # Legendre
+        if poly == "Legendre":
+            P0 = x; out = w[0] * P0
+            if K >= 1:
+                P1 = Lhat(x); out = add(out, 1, P1)
+                for k in range(1, K):
+                    ak = (2.0 * k + 1.0) / (k + 1.0)
+                    ck = k / (k + 1.0)
+                    LP1 = Lhat(P1); Pk1 = ak * LP1 - ck * P0
+                    out = add(out, k + 1, Pk1); P0, P1 = P1, Pk1
+            return out
+
+        # Gegenbauer (λ>0)
+        if poly == "Gegenbauer":
+            lam = max(self.gc_lambda, 1e-3)
+            C0 = x; out = w[0] * C0
+            if K >= 1:
+                C1 = (2.0 * lam) * Lhat(x); out = add(out, 1, C1)
+                for k in range(1, K):
+                    ak = 2.0 * (k + lam) / (k + 1.0)
+                    ck = (k + 2.0 * lam - 1.0) / (k + 1.0)
+                    LC1 = Lhat(C1); Ck1 = ak * LC1 - ck * C0
+                    out = add(out, k + 1, Ck1); C0, C1 = C1, Ck1
+            return out
+
+        # Jacobi (α,β>-1)
+        if poly == "Jacobi":
+            a, b = self.jac_alpha, self.jac_beta
+            P0 = x; out = w[0] * P0
+            if K >= 1:
+                den = (a + b + 2.0)
+                c1 = den / 2.0
+                c0 = (a - b) / (den + 0.0)
+                P1 = c1 * Lhat(P0) + c0 * P0
+                out = add(out, 1, P1)
+                for k in range(1, K):
+                    den1 = 2.0 * k + a + b
+                    den2 = den1 + 2.0
+                    Ak = 2.0 * (k + 1.0) * (k + a + b + 1.0) / ((den1 + 1.0) * den2 + self._eps)
+                    Bk = (b * b - a * a) / (den1 * den2 + self._eps)
+                    Ck = 2.0 * (k + a) * (k + b) / (den1 * (den1 + 1.0) + self._eps)
+                    LP1 = Lhat(P1); Pk1 = Ak * LP1 + Bk * P1 - Ck * P0
+                    out = add(out, k + 1, Pk1); P0, P1 = P1, Pk1
+            return out
+
+        raise ValueError(f"Unknown polynomial_type: {self.polynomial_type}")
 
     # --- ODE RHS ---
 
@@ -512,7 +656,7 @@ class ODEBlock_Polynomial(nn.Module):
 
 # =============================== Models (Continuous, Polynomial) ===============================
 
-class GraphLaplacianDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
+class GraphLaplacianDiffusion_Polynomial(SheafDiffusion):
     """Weighted graph Laplacian diffusion (d=1) with polynomial spectral filter."""
     def __init__(self, edge_index, args):
         super().__init__(edge_index, args)
@@ -557,7 +701,7 @@ class GraphLaplacianDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
         return F.log_softmax(x, dim=1)
 
 
-class DiagSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
+class DiagSheafDiffusion_Polynomial(SheafDiffusion):
     """Sheaf Laplacian diffusion with diagonal maps + polynomial spectral filter."""
     def __init__(self, edge_index, args):
         super().__init__(edge_index, args)
@@ -567,7 +711,7 @@ class DiagSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
             self.lin12 = nn.Linear(self.hidden_dim, self.hidden_dim)
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)
 
-        self.sheaf_learner = LocalConcatSheafLearner(self.hidden_dim, out_shape=(self.d,), sheaf_act=self.sheaf_act)
+        self.sheaf_learner = LocalConcatSheafLearner(out_shape=(self.d,), sheaf_act=self.sheaf_act)
         self.laplacian_builder = lb.DiagLaplacianBuilder(
             self.graph_size, edge_index, d=self.d,
             normalised=self.normalised, deg_normalised=self.deg_normalised,
@@ -603,7 +747,7 @@ class DiagSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
         return F.log_softmax(x, dim=1)
 
 
-class BundleSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
+class BundleSheafDiffusion_Polynomial(SheafDiffusion):
     """Sheaf diffusion with orthogonal bundle maps + polynomial spectral filter."""
     def __init__(self, edge_index, args):
         super().__init__(edge_index, args)
@@ -615,8 +759,7 @@ class BundleSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)
 
         self.weight_learner = EdgeWeightLearner(self.hidden_dim, edge_index) if self.use_edge_weights else None
-        self.sheaf_learner = LocalConcatSheafLearner(
-            self.hidden_dim, out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
+        self.sheaf_learner = LocalConcatSheafLearner(out_shape=(self.get_param_size(),), sheaf_act=self.sheaf_act)
 
         self.laplacian_builder = lb.NormConnectionLaplacianBuilder(
             self.graph_size, edge_index, d=self.d,
@@ -661,7 +804,7 @@ class BundleSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
         return F.log_softmax(x, dim=1)
 
 
-class GeneralSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
+class GeneralSheafDiffusion_Polynomial(SheafDiffusion):
     """Sheaf diffusion with general d×d maps + polynomial spectral filter."""
     def __init__(self, edge_index, args):
         super().__init__(edge_index, args)
@@ -672,8 +815,7 @@ class GeneralSheafDiffusion_Polynomial(LaplacianODEFunc_Polynomial):
             self.lin12 = nn.Linear(self.hidden_dim, self.hidden_dim)
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)
 
-        self.sheaf_learner = LocalConcatSheafLearner(
-            self.hidden_dim, out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
+        self.sheaf_learner = LocalConcatSheafLearner(out_shape=(self.d, self.d), sheaf_act=self.sheaf_act)
 
         self.laplacian_builder = lb.GeneralLaplacianBuilder(
             self.graph_size, edge_index, d=self.d,
