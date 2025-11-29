@@ -60,15 +60,35 @@ class PolynomialSheafDiffusion(SheafDiffusion):
                 self.jac_alpha = max(self.jac_alpha, -0.9)
                 self.jac_beta  = max(self.jac_beta,  -0.9)
 
+        # Precompute DCT matrix for Chebyshev Interpolation
+        if self.polynomial_type == 'ChebyshevInterpolation':
+            # scale parameter for learned function values, can be adapted. lower scale -> smoother, higher -> more osc
+            self.w_scale = nn.Parameter(torch.tensor(args.get('interpolation_scale', 1.0)))
+            j = torch.arange(self.K + 1, dtype=torch.float32)
+            k = torch.arange(self.K + 1, dtype=torch.float32)
+            # cos(pi * k * (j + 0.5) / (K + 1))  -> shape (K+1, K+1)
+            cos_matrix = torch.cos(
+                torch.pi * k.unsqueeze(1) * (j.unsqueeze(0) + 0.5) / (self.K + 1)
+            )
+            # scale factor (float32). We'll register as buffer (moved with model).
+            dct = (2.0 / (self.K + 1)) * cos_matrix
+            self.register_buffer('dct_matrix', dct)  # will move on .to(device)
+        else:
+            self.register_buffer('dct_matrix', None)
+
+
         # ---------- Utilities: L@v and Lhat@v ----------
     def _apply_L(self, idx, vals, v):
+        # idx: [2, nnz]; vals: [nnz]; v: [N, C] or [N,1]
         return torch_sparse.spmm(idx, vals, v.size(0), v.size(0), v)
+
 
     def _apply_Lhat(self, idx, vals, v):
         # scale L to [-1,1]: Lhat = (2/λ_max) * L - I
         Lv = self._apply_L(idx, vals, v)
         return (2.0 / self.lambda_max) * Lv - v
 
+    @staticmethod
     def estimate_largest_eig(index_pair, vals, N, num_iter=10):
         """
         Approximate the largest eigenvalue λ_max of the sparse Laplacian defined by (index_pair, vals)
@@ -88,12 +108,16 @@ class PolynomialSheafDiffusion(SheafDiffusion):
         # Rayleigh quotient
         return ((x * y).sum() / (x * x).sum()).item()
     
+    
     # ---------- Polynomial Evaluation on a vector x ----------
     def _poly_eval(self, idx, vals, x):
             """Return p(L) x using the chosen polynomial basis and learned coefficients."""
             poly = self.polynomial_type
             K = self.K
-            w = F.softmax(self.poly_logits, dim=0) if poly != "ChebyshevInterpolation" else self.poly_logits # Convex mixture.
+            if poly == "ChebyshevInterpolation":
+                w = self.w_scale * F.tanh(self.poly_logits)  #all interpolated value predictions in (-scale, scale)
+            else:
+                w = F.softmax(self.poly_logits, dim=0)
             
             # Helpers for consistent accumulation.
             def add(acc, k, vec):
@@ -102,7 +126,6 @@ class PolynomialSheafDiffusion(SheafDiffusion):
             # We need Lhat for all bases used here.
             Lhat = lambda v: self._apply_Lhat(idx, vals, v)
 
-            
 
             # --- Chebyshev Family ---
 
@@ -161,41 +184,34 @@ class PolynomialSheafDiffusion(SheafDiffusion):
                     W0, W1 = W1, Wk1
                 return out
             
-            # ---- Interpolation --- #
-            if poly == 'ChebyshevInterpolation':                 
-                # T0 = x; T1 = Lhat x; T_{k+1} = 2 Lhat T_k - T_{k-1}
-                j_values = torch.arange(K + 1, device=self.device, dtype=torch.float32)
-                x_j = torch.cos((j_values + 0.5) * torch.pi / (K + 1))
+             # --- Chebyshev Interpolation (memory efficient) ---
+            if poly == 'ChebyshevInterpolation':
+                # Option: stabilize learned function values, e.g. f = scale * tanh(raw)
+                # scale = 1.0
+                # w_vals = scale * torch.tanh(w)
+                w_vals = w  # if you prefer raw, keep this; otherwise apply activation
 
-                
-                # Precompute all T_k(x_j) values efficiently using recurrence
-                # T_k_xj[k, j] = T_k(x_j)
-                T_k_xj = torch.zeros((K + 1, K + 1), device=self.device, dtype=torch.float32)
-                T_k_xj[0, :] = 1.0
+                # compute coefficients c = DCT_matrix @ w_vals
+                # ensure dct_matrix on same dtype/device as w_vals
+                dct = self.dct_matrix
+                if dct is None:
+                    raise RuntimeError("dct_matrix buffer missing for ChebyshevInterpolation.")
+                dct = dct.to(w_vals.device).to(w_vals.dtype)
+                cheb_coeffs = torch.matmul(dct, w_vals)
+                # half the first coefficient
+                cheb_coeffs = cheb_coeffs.clone()
+                cheb_coeffs[0] = cheb_coeffs[0] * 0.5
+
+                T_k_minus_2 = x               # T0
+                out = cheb_coeffs[0] * T_k_minus_2
                 if K >= 1:
-                    T_k_xj[1, :] = x_j  # T_1(x_j) = x_j
-                
-                for k in range(2, K + 1):
-                    T_k_xj[k, :] = 2 * x_j * T_k_xj[k - 1, :] - T_k_xj[k - 2, :]
-                
-                # Generate T_k(Lhat) using recurrence relation
-                T = [None] * (K + 1)
-                T[0] = x
-                if K >= 1:
-                    T[1] = Lhat(x)
-                
-                for k in range(2, K + 1):
-                    T[k] = 2.0 * Lhat(T[k - 1]) - T[k - 2]
-                
-                # Compute sum_{k=0}^K T_k(Lhat) * sum_{j=0}^K gamma_j * T_k(x_j)
-                out = 0.0
-                for k in range(K + 1):
-                    # Inner sum: sum_{j=0}^K g_j * T_k(x_j)
-                    coeff = torch.dot(w, T_k_xj[k, :])
-                    out = out + coeff * T[k]
-                
-                # Apply f0(X) and scaling factor 2/(K+1)
-                return (2.0 / (K + 1)) * out
+                    T_k_minus_1 = Lhat(x)     # T1
+                    out = out + cheb_coeffs[1] * T_k_minus_1
+                    for k in range(2, K + 1):
+                        T_k = 2.0 * Lhat(T_k_minus_1) - T_k_minus_2
+                        out = out + cheb_coeffs[k] * T_k
+                        T_k_minus_2, T_k_minus_1 = T_k_minus_1, T_k
+                return out
 
             # --- Legendre ---
             if poly == 'Legendre':

@@ -15,7 +15,7 @@ python -m exp.run \
     --dropout=0.7 \
     --use_act=True \
     --model=DiagSheafPolynomial \
-    --polynomial_type="ChebyshevInterpolation" \
+    --polynomial_type="Chebyshev" \
     --normalised=True \
     --deg_normalised=False \
     --sparse_learner=True \
