@@ -506,9 +506,9 @@ This repository is based in part on the **Neural Sheaf Diffusion** paper:
 
 See `LICENSE` for details.
 
+## ACKNOWLEDGEMENTS
 
-
-
+Thanks to Leo-Minh Kustermann for his help in cleaning the code!
 
 
 
