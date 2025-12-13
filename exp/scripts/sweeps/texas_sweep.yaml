@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: texas
   model:
-    value: GeneralSheafODEPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: DiagSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
@@ -19,7 +19,7 @@ parameters:
 
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
-    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+    value: Gegenbauer             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
                                       #                    ChebyshevType4, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]
@@ -29,9 +29,9 @@ parameters:
     distribution: categorical
     values: [2, 3, 4, 5, 8, 12, 16]
       
-  # gegenbauer_lambda:                  # Must be >0 .
-  #   distribution: categoricalIn this yaml here ""
-  #   values: [0.5, 1.0, 1.5]
+  gegenbauer_lambda:                  # Must be >0 .
+    distribution: categorical
+    values: [0.5, 1.0, 1.5]
   # jacobi_alpha:                       # Must be >-1 .
   #   distribution: categorical
   #   values: [-0.5, 0.0, 0.5, 1.0]
