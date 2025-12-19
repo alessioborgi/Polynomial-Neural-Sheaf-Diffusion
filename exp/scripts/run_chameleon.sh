@@ -2,27 +2,29 @@
 
 python -m exp.run \
     --add_hp=False \
-    --add_lp=True \
-    --d=4 \
+    --add_lp=False \
+    --d=3 \
     --dataset=chameleon \
-    --dropout=0 \
-    --early_stopping=100 \
-    --epochs=1000 \
+    --dropout=0.1 \
+    --early_stopping=200 \
+    --epochs=500 \
     --folds=10 \
-    --hidden_channels=32 \
-    --input_dropout=0.7 \
-    --layers=5 \
+    --hidden_channels=8 \
+    --input_dropout=0.8 \
+    --layers=7 \
     --lr=0.01 \
-    --model=DiagSheaf \
+    --model=DiagSheafPolynomial \
+    --poly_layers_K=16 \
+    --lambda_max_choice=analytic \
     --second_linear=True \
-    --sheaf_decay=0.0012638885974822734 \
-    --weight_decay=0.0002969905682317406 \
+    --sheaf_decay=0.0000269 \
+    --weight_decay=0.0002754 \
     --left_weights=True \
     --right_weights=True \
     --use_act=True \
     --normalised=True \
     --edge_weights=True \
-    --stop_strategy=acc \
+    --stop_strategy=loss \
     --entity="${ENTITY}" 
 
 

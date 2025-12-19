@@ -28,17 +28,8 @@ from models.disc_models import (
     DiscreteDiagSheafDiffusionPolynomial, DiscreteBundleSheafDiffusionPolynomial, DiscreteGeneralSheafDiffusionPolynomial
 )
 from utils.heterophilic import get_dataset, get_synthetic_dataset, get_fixed_splits
+from utils.reproducibility import reset_wandb_env, set_reproducible, fold_seed
 
-
-def reset_wandb_env():
-    exclude = {
-        "WANDB_PROJECT",
-        "WANDB_ENTITY",
-        "WANDB_API_KEY",
-    }
-    for k, v in os.environ.items():
-        if k.startswith("WANDB_") and k not in exclude:
-            del os.environ[k]
 
 
 def train(model, optimizer, data):
