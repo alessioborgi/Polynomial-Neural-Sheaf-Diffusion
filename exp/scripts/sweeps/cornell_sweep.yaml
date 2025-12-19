@@ -20,7 +20,7 @@ parameters:
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
     value: Gegenbauer             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
-                                      #                    ChebyshevType4, Legendre, Gegenbauer, Jacobi]
+                                      #                    ChebyshevType4, ChebyshevInterpolation, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]
     # distribution: categorical

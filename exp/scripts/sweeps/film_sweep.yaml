@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: film
   model:
-    value: GeneralSheafODEPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: DiagSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
@@ -19,8 +19,8 @@ parameters:
 
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
-    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
-                                      #                    ChebyshevType4, Legendre, Gegenbauer, Jacobi]
+    value: ChebyshevInterpolation             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+                                      #                    ChebyshevType4, ChebyshevInterpolation, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]
     # distribution: categorical
@@ -44,7 +44,7 @@ parameters:
     values: [2, 3, 4, 5]
   layers:
     distribution: categorical
-    values: [2, 3, 4, 5, 6, 7, 8, 16, 32, 64]
+    values: [2, 3, 4, 5, 6, 7, 8]
   hidden_channels:
     distribution: categorical
     values: [8, 16, 32]
