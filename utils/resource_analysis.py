@@ -1,3 +1,4 @@
+# resource_analysis.py
 import time
 import threading
 from typing import Optional, Dict, Any, List, Tuple
@@ -6,6 +7,7 @@ import numpy as np
 import torch
 import wandb
 
+# Optional deps
 try:
     import psutil
     _PSUTIL_OK = True
@@ -20,7 +22,7 @@ except Exception:
     pynvml = None
     _NVML_OK = False
 
-# Profiler (FLOPs best-effort)
+# FLOPs via torch.profiler (best-effort)
 try:
     from torch.profiler import profile as torch_profile
     from torch.profiler import ProfilerActivity
@@ -31,8 +33,11 @@ except Exception:
     _PROFILER_OK = False
 
 
+def profiler_available() -> bool:
+    return bool(_PROFILER_OK)
+
+
 def safe_float(x, default=None):
-    
     try:
         return float(x)
     except Exception:
@@ -50,8 +55,10 @@ def device_cuda_index(device: torch.device) -> Optional[int]:
 
 class ResourceMonitor:
     """
-    Polls system + GPU metrics in a background thread and logs to W&B.
-    Telemetry only; does not change training behavior.
+    Background polling of:
+      - CPU%, RAM, DISK (psutil)
+      - GPU util%, VRAM (pynvml)
+    Logs to W&B with commit=False to avoid interfering with step logs.
     """
     def __init__(self, cuda_index: Optional[int], log_every_s: float = 1.0, disk_path: str = ".", prefix: str = "sys"):
         self.cuda_index = cuda_index
@@ -77,14 +84,14 @@ class ResourceMonitor:
                 self._nvml_handle = None
 
     def start(self):
+        ''' Starts background logging. '''
         if self._t is not None:
             return
         self._t0 = time.perf_counter()
 
-        # warm up cpu_percent
         if _PSUTIL_OK:
             try:
-                psutil.cpu_percent(interval=None)
+                psutil.cpu_percent(interval=None)  # warm-up
             except Exception:
                 pass
 
@@ -92,6 +99,7 @@ class ResourceMonitor:
         self._t.start()
 
     def stop(self):
+        ''' Stops background logging. '''
         if self._t is None:
             return
         self._stop.set()
@@ -107,7 +115,7 @@ class ResourceMonitor:
             self._nvml_inited = False
 
     def _gpu_stats(self):
-        # Returns (util_pct, mem_used_bytes, mem_total_bytes)
+        ''' Returns (util_pct, vram_used, vram_total) or (None, None, None). '''
         if not (self._nvml_inited and self._nvml_handle is not None):
             return None, None, None
         try:
@@ -118,6 +126,7 @@ class ResourceMonitor:
             return None, None, None
 
     def _loop(self):
+        ''' Background logging loop '''
         while not self._stop.is_set():
             wall_s = time.perf_counter() - self._t0
 
@@ -160,14 +169,16 @@ class ResourceMonitor:
 
             self.samples.append(row)
             try:
-                wandb.log(row, commit=False)  # doesn't interfere with epoch-step logs
+                wandb.log(row, commit=False)
             except Exception:
                 pass
 
             time.sleep(self.log_every_s)
 
     def aggregates(self) -> Dict[str, float]:
-        """mean/max/p95 + duration_s."""
+        """
+            mean/max/p95 + duration_s for key metrics.
+        """
         if not self.samples:
             return {}
 
@@ -201,14 +212,10 @@ class ResourceMonitor:
         return out
 
 
-def profiler_available() -> bool:
-    return bool(_PROFILER_OK)
-
-
 def sum_profiler_flops(prof) -> Optional[float]:
     """
-    Sum FLOPs across profiler key averages (best-effort).
-    Returns FLOPs as float, or None if not available.
+        Sum FLOPs across profiler key averages (best-effort).
+        Returns FLOPs or None.
     """
     if prof is None:
         return None
@@ -225,7 +232,7 @@ def sum_profiler_flops(prof) -> Optional[float]:
     return total if got_any else None
 
 
-def maybe_profile_train_step_flops(
+def train_step_with_optional_flops(
     enabled: bool,
     device: torch.device,
     do_profile_now: bool,
@@ -235,10 +242,8 @@ def maybe_profile_train_step_flops(
     data,
 ) -> Tuple[Optional[float], float]:
     """
-    Runs the *real* train() once (no extra passes), optionally inside torch.profiler to estimate FLOPs.
-    Returns (flops, step_time_s).
-
-    In your setup an epoch is one full-batch train step -> FLOPs/epoch == FLOPs/step.
+        Executes the real train step exactly once, optionally wrapped by torch.profiler.
+        Returns (flops, step_time_s). FLOPs may be None.
     """
     t0 = time.perf_counter()
 
@@ -274,3 +279,18 @@ def maybe_profile_train_step_flops(
 
     t1 = time.perf_counter()
     return flops, (t1 - t0)
+
+
+def maybe_profile_macs_torchprofile(model, input_tensor) -> Optional[float]:
+    """
+        Optional MACs proxy using torchprofile.profile_macs(model, input_tensor).
+        Returns MACs or None.
+    """
+    try:
+        import torchprofile  # optional dependency
+        model.eval()
+        with torch.no_grad():
+            macs = torchprofile.profile_macs(model, input_tensor)
+        return float(macs)
+    except Exception:
+        return None

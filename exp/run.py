@@ -1,10 +1,10 @@
-#! /usr/bin/env python
-# Copyright 2022 Twitter, Inc.
-# SPDX-License-Identifier: Apache-2.0
-
 import sys
 import os
 import random
+import time
+import atexit
+from typing import List
+
 import torch
 import torch.nn.functional as F
 import git
@@ -20,7 +20,7 @@ sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), '..')))
 from exp.parser import get_parser
 from models.positional_encodings import append_top_k_evectors
 from models.cont_models import (
-    DiagSheafDiffusion, BundleSheafDiffusion, GeneralSheafDiffusion, 
+    DiagSheafDiffusion, BundleSheafDiffusion, GeneralSheafDiffusion,
     DiagSheafDiffusion_Polynomial, BundleSheafDiffusion_Polynomial, GeneralSheafDiffusion_Polynomial
 )
 from models.disc_models import (
@@ -28,7 +28,17 @@ from models.disc_models import (
     DiscreteDiagSheafDiffusionPolynomial, DiscreteBundleSheafDiffusionPolynomial, DiscreteGeneralSheafDiffusionPolynomial
 )
 from utils.heterophilic import get_dataset, get_synthetic_dataset, get_fixed_splits
-from utils.reproducibility import reset_wandb_env, set_reproducible, fold_seed
+
+from utils.reproducibility import set_reproducible, fold_seed, truthy, reset_wandb_env
+from utils.resource_analysis import (
+    ResourceMonitor,
+    device_cuda_index,
+    profiler_available,
+    train_step_with_optional_flops,
+    maybe_profile_macs_torchprofile,
+
+)
+
 
 
 
@@ -73,11 +83,43 @@ def generate_splits(data, train=0.6, val=0.2):
 
 
 def run_exp(args, dataset, model_cls, fold):
+    # Reproducibility: re-seed per fold (does not change training logic)
+    base_seed = int(args['seed'])
+    fseed = fold_seed(base_seed, fold)
+    deterministic = bool(args.get("deterministic", True))
+    strict = truthy(os.environ.get("STRICT_DETERMINISM", "0")) or bool(args.get("strict_determinism", False))
+    set_reproducible(fseed, deterministic=deterministic, strict=strict)
+
+    resource_analysis = bool(args.get("resource_analysis", False))
+
     data = dataset[0]
     data = get_fixed_splits(data, args['dataset'], fold)
     data = data.to(args['device'])
 
+    mon = None
+    if resource_analysis:
+        cuda_idx = device_cuda_index(args['device'])
+        log_every_s = float(args.get("sys_log_every_s", 1.0))
+        mon = ResourceMonitor(cuda_index=cuda_idx, log_every_s=log_every_s, disk_path=".", prefix=f"fold{fold}_sys")
+        mon.start()
+        atexit.register(mon.stop)
+
+        if torch.cuda.is_available() and str(args['device']).startswith("cuda"):
+            try:
+                torch.cuda.reset_peak_memory_stats()
+            except Exception:
+                pass
+
     model = model_cls(data.edge_index, args).to(args['device'])
+
+    # Optional MACs proxy (one-shot) only in resource_analysis mode
+    if resource_analysis:
+        macs = maybe_profile_macs_torchprofile(model, data.x)
+        if macs is not None:
+            wandb.log({
+                f"fold{fold}_macs_forward_torchprofile": float(macs),
+                f"fold{fold}_flops_forward_from_macs": float(2.0 * macs),  # common convention
+            })
 
     sheaf_learner_params, other_params = model.grouped_parameters()
     optimizer = torch.optim.Adam([
@@ -92,8 +134,38 @@ def run_exp(args, dataset, model_cls, fold):
     best_epoch = 0
     bad_counter = 0
 
+    if resource_analysis:
+        t_fold0 = time.perf_counter()
+        t_best = None
+        val_acc_hist: List[float] = []
+        val_loss_hist: List[float] = []
+        step_times: List[float] = []
+        flops_samples: List[float] = []
+
+        profile_flops = bool(args.get("profile_flops", True)) and resource_analysis and profiler_available()
+        flops_profile_epochs = int(args.get("flops_profile_epochs", 1))
+
     for epoch in range(args['epochs']):
-        train(model, optimizer, data)
+        if resource_analysis:
+            do_profile_now = profile_flops and (epoch < flops_profile_epochs)
+            flops, step_time_s = train_step_with_optional_flops(
+                enabled=profile_flops,
+                device=args['device'],
+                do_profile_now=do_profile_now,
+                train_fn=train,
+                model=model,
+                optimizer=optimizer,
+                data=data,
+            )
+            step_times.append(float(step_time_s))
+            if flops is not None:
+                flops_samples.append(float(flops))
+        else:
+            # EXACT original behavior
+            train(model, optimizer, data)
+            flops = None
+            step_time_s = None
+
         [train_acc, val_acc, tmp_test_acc], preds, [train_loss, val_loss, tmp_test_loss] = test(model, data)
 
         if fold == 0:
@@ -106,6 +178,31 @@ def run_exp(args, dataset, model_cls, fold):
                 f'fold{fold}_tmp_test_loss': tmp_test_loss,
             }, step=epoch)
 
+        # Extra per-epoch logs only in resource_analysis mode
+        if resource_analysis:
+            val_acc_hist.append(float(val_acc))
+            val_loss_hist.append(float(val_loss))
+
+            alloc_gb = reserv_gb = max_alloc_gb = max_reserv_gb = None
+            if torch.cuda.is_available() and str(args['device']).startswith("cuda"):
+                try:
+                    torch.cuda.synchronize()
+                    alloc_gb = torch.cuda.memory_allocated() / 1e9
+                    reserv_gb = torch.cuda.memory_reserved() / 1e9
+                    max_alloc_gb = torch.cuda.max_memory_allocated() / 1e9
+                    max_reserv_gb = torch.cuda.max_memory_reserved() / 1e9
+                except Exception:
+                    pass
+
+            wandb.log({
+                f'fold{fold}_time_epoch_s': step_time_s,
+                f'fold{fold}_flops_epoch_profiler': flops,  # may be None
+                f'fold{fold}_torch_mem_alloc_gb': alloc_gb,
+                f'fold{fold}_torch_mem_reserved_gb': reserv_gb,
+                f'fold{fold}_torch_max_mem_alloc_gb': max_alloc_gb,
+                f'fold{fold}_torch_max_mem_reserved_gb': max_reserv_gb,
+            }, step=epoch)
+
         new_best = val_acc > best_val_acc if args['stop_strategy'] == 'acc' else val_loss < best_val_loss
         if new_best:
             best_val_acc = val_acc
@@ -113,11 +210,16 @@ def run_exp(args, dataset, model_cls, fold):
             test_acc = tmp_test_acc
             best_epoch = epoch
             bad_counter = 0
+            if resource_analysis:
+                t_best = time.perf_counter()
         else:
             bad_counter += 1
 
         if bad_counter == args['early_stopping']:
             break
+
+    if mon is not None:
+        mon.stop()
 
     print(f"Fold {fold} | Epochs: {epoch} | Best epoch: {best_epoch}")
     print(f"Test acc: {test_acc:.4f}")
@@ -137,6 +239,50 @@ def run_exp(args, dataset, model_cls, fold):
                 print(f"Epsilons {i}: {model.epsilons[i].detach().cpu().numpy().flatten()}")
 
     wandb.log({'best_test_acc': test_acc, 'best_val_acc': best_val_acc, 'best_epoch': best_epoch})
+    
+    # Fold summaries only if resource_analysis=True
+    if resource_analysis:
+        fold_time_s = time.perf_counter() - t_fold0
+        sys_agg = mon.aggregates() if mon is not None else {}
+
+        v_acc = np.array(val_acc_hist, dtype=float) if val_acc_hist else np.array([0.0], dtype=float)
+        v_loss = np.array(val_loss_hist, dtype=float) if val_loss_hist else np.array([np.inf], dtype=float)
+
+        auc_val_acc = float(v_acc.mean())
+        thr = 0.95 * float(best_val_acc) if best_val_acc > 0 else 0.0
+        ep_95 = int(np.argmax(v_acc >= thr)) if np.any(v_acc >= thr) else int(len(v_acc) - 1)
+
+        slope = 0.0
+        if len(v_loss) >= 2:
+            x = np.arange(len(v_loss), dtype=float)
+            slope = float(np.polyfit(x, v_loss, 1)[0])
+
+        avg_step_time_s = float(np.mean(step_times)) if step_times else None
+        p95_step_time_s = float(np.percentile(np.array(step_times, dtype=float), 95)) if len(step_times) >= 2 else avg_step_time_s
+
+        avg_flops_per_epoch = float(np.mean(flops_samples)) if flops_samples else None
+        avg_gflops_per_epoch = (avg_flops_per_epoch / 1e9) if avg_flops_per_epoch is not None else None
+
+        wandb.log({
+            f'fold{fold}_seed': int(fseed),
+            'deterministic_enabled': bool(deterministic),
+            'strict_determinism_enabled': bool(strict),
+
+            f'fold{fold}_fold_time_s': float(fold_time_s),
+            f'fold{fold}_time_to_best_s': float((t_best - t_fold0) if t_best is not None else fold_time_s),
+
+            f'fold{fold}_avg_step_time_s': avg_step_time_s,
+            f'fold{fold}_p95_step_time_s': p95_step_time_s,
+            f'fold{fold}_avg_flops_per_epoch_profiler': avg_flops_per_epoch,
+            f'fold{fold}_avg_gflops_per_epoch_profiler': avg_gflops_per_epoch,
+
+            f'fold{fold}_convergence_auc_val_acc': float(auc_val_acc),
+            f'fold{fold}_convergence_epoch_to_95pct_best': int(ep_95),
+            f'fold{fold}_convergence_val_loss_slope': float(slope),
+
+            **sys_agg,
+        })
+
     keep_running = test_acc >= args['min_acc']
     return test_acc, best_val_acc, keep_running
 
@@ -202,18 +348,28 @@ if __name__ == '__main__':
     if args.sheaf_decay is None:
         args.sheaf_decay = args.weight_decay
 
-    # Set the seed for everything
-    torch.manual_seed(args.seed)
-    torch.cuda.manual_seed(args.seed)
-    torch.cuda.manual_seed_all(args.seed)
-    np.random.seed(args.seed)
-    random.seed(args.seed)
+    # Reproducibility (global)
+    strict = truthy(os.environ.get("STRICT_DETERMINISM", "0")) or bool(getattr(args, "strict_determinism", False))
+    set_reproducible(int(args.seed), deterministic=bool(getattr(args, "deterministic", True)), strict=bool(strict))
 
     results = []
     print(f"Running with wandb account: {args.entity}")
     print(args)
 
     wandb.init(project="Chameleon_BestResults_PolySD_vs_Standard", config=vars(args), entity=args.entity)
+
+    # provenance for debugging
+    try:
+        wandb.config.update({
+            "sha": sha,
+            "torch_version": torch.__version__,
+            "cuda_available": torch.cuda.is_available(),
+            "cudnn_version": torch.backends.cudnn.version(),
+            "resource_analysis": bool(getattr(args, "resource_analysis", False)),
+            "profiler_available": bool(profiler_available()),
+        }, allow_val_change=True)
+    except Exception:
+        pass
 
     for fold in tqdm(range(args.folds)):
         test_acc, best_val_acc, keep_running = run_exp(wandb.config, dataset, model_cls, fold)

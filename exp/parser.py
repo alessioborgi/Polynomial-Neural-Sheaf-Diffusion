@@ -145,4 +145,19 @@ def get_parser():
     parser.add_argument("--rotation_invariant_sheaf_learner", type=str2bool, default=False, help="Use the RotationInvariantSheafLearner (O(d) maps).")
     parser.add_argument("--node_edge_sims_time_dependent", type=str2bool, default=False, help="Make node-edge similarity features time-dependent for the rotation-invariant learner.")
 
+    # ---------- Resource Analysis ----------
+    parser.add_argument("--resource_analysis", action="store_true", default=False,
+                            help="Enable logging of system/GPU/time/FLOPs metrics to W&B.")
+    parser.add_argument("--sys_log_every_s", type=float, default=1.0,
+                            help="Resource polling period in seconds (only if resource_analysis).")
+    parser.add_argument("--profile_flops", action="store_true",
+                            help="Enable torch.profiler FLOPs (best-effort; only if resource_analysis).")
+    parser.add_argument("--flops_profile_epochs", type=int, default=1,
+                            help="Number of initial epochs per fold to profile for FLOPs (only if resource_analysis).")
+    parser.add_argument("--deterministic", action="store_true",
+                            help="Enable deterministic flags for better reproducibility.")
+    parser.add_argument("--strict_determinism", action="store_true",
+                            help="Try strict deterministic algorithms (may warn/error on sparse ops).")
+   
+
     return parser
