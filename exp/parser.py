@@ -152,7 +152,7 @@ def get_parser():
                             help="Resource polling period in seconds (only if resource_analysis).")
     parser.add_argument("--profile_flops", action="store_true",
                             help="Enable torch.profiler FLOPs (best-effort; only if resource_analysis).")
-    parser.add_argument("--flops_profile_epochs", type=int, default=1,
+    parser.add_argument("--flops_profile_epochs", type=int, default=10,
                             help="Number of initial epochs per fold to profile for FLOPs (only if resource_analysis).")
     parser.add_argument("--deterministic", action="store_true",
                             help="Enable deterministic flags for better reproducibility.")

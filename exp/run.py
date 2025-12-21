@@ -93,6 +93,7 @@ def run_exp(args, dataset, model_cls, fold):
     resource_analysis = bool(args.get("resource_analysis", False))
 
     data = dataset[0]
+    # Use consistent precomputed splits so all runs compare fairly
     data = get_fixed_splits(data, args['dataset'], fold)
     data = data.to(args['device'])
 
@@ -104,6 +105,7 @@ def run_exp(args, dataset, model_cls, fold):
         mon.start()
         atexit.register(mon.stop)
 
+        # Clean CUDA peaks so this fold reports only its own usage
         if torch.cuda.is_available() and str(args['device']).startswith("cuda"):
             try:
                 torch.cuda.reset_peak_memory_stats()
@@ -122,6 +124,7 @@ def run_exp(args, dataset, model_cls, fold):
             })
 
     sheaf_learner_params, other_params = model.grouped_parameters()
+    # Separate LR/weight decay for sheaf maps vs the rest of the model
     optimizer = torch.optim.Adam([
         {'params': sheaf_learner_params, 'weight_decay': args['sheaf_decay'],
          'lr': args['maps_lr'] if args['maps_lr'] is not None else args['lr']},
@@ -135,6 +138,7 @@ def run_exp(args, dataset, model_cls, fold):
     bad_counter = 0
 
     if resource_analysis:
+        # Extra bookkeeping for timing/FLOPs summaries
         t_fold0 = time.perf_counter()
         t_best = None
         val_acc_hist: List[float] = []
@@ -147,6 +151,7 @@ def run_exp(args, dataset, model_cls, fold):
 
     for epoch in range(args['epochs']):
         if resource_analysis:
+            # Profile only the first few epochs to reduce overhead
             do_profile_now = profile_flops and (epoch < flops_profile_epochs)
             flops, step_time_s = train_step_with_optional_flops(
                 enabled=profile_flops,
@@ -169,6 +174,7 @@ def run_exp(args, dataset, model_cls, fold):
         [train_acc, val_acc, tmp_test_acc], preds, [train_loss, val_loss, tmp_test_loss] = test(model, data)
 
         if fold == 0:
+            # Only log per-epoch metrics for the first fold to save W&B quota
             wandb.log({
                 f'fold{fold}_train_acc': train_acc,
                 f'fold{fold}_train_loss': train_loss,
@@ -186,6 +192,7 @@ def run_exp(args, dataset, model_cls, fold):
             alloc_gb = reserv_gb = max_alloc_gb = max_reserv_gb = None
             if torch.cuda.is_available() and str(args['device']).startswith("cuda"):
                 try:
+                    # Force kernels to finish before reading memory stats
                     torch.cuda.synchronize()
                     alloc_gb = torch.cuda.memory_allocated() / 1e9
                     reserv_gb = torch.cuda.memory_reserved() / 1e9
@@ -203,6 +210,7 @@ def run_exp(args, dataset, model_cls, fold):
                 f'fold{fold}_torch_max_mem_reserved_gb': max_reserv_gb,
             }, step=epoch)
 
+        # Early-stopping monitor: switch between accuracy and loss based on flag
         new_best = val_acc > best_val_acc if args['stop_strategy'] == 'acc' else val_loss < best_val_loss
         if new_best:
             best_val_acc = val_acc
@@ -242,6 +250,7 @@ def run_exp(args, dataset, model_cls, fold):
     
     # Fold summaries only if resource_analysis=True
     if resource_analysis:
+        # Compute fold-level aggregates for convergence/system diagnostics
         fold_time_s = time.perf_counter() - t_fold0
         sys_agg = mon.aggregates() if mon is not None else {}
 
@@ -333,6 +342,7 @@ if __name__ == '__main__':
         dataset = get_dataset(args.dataset)
 
     if args.evectors > 0:
+        # Precompute top-k eigenvectors as positional encodings
         dataset = append_top_k_evectors(dataset, args.evectors)
 
     # Add extra arguments
