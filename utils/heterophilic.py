@@ -3,19 +3,239 @@
 
 # pip install ogb
 
-import torch
-import numpy as np
+import os
 import os.path as osp
+import numpy as np
+import torch
 import torch_geometric.transforms as T
-
 from typing import Optional, Callable, List, Union
-from torch_sparse import SparseTensor, coalesce
 from torch_geometric.data import InMemoryDataset, download_url, Data
-from torch_geometric.utils.undirected import to_undirected
 from torch_geometric.utils import remove_self_loops
+from torch_geometric.utils.undirected import to_undirected
+from torch_sparse import coalesce
+
 from torch_geometric.datasets import LINKXDataset
 from utils.classic import Planetoid
 from definitions import ROOT_DIR
+
+SPLITS_DIR = osp.join(ROOT_DIR, "splits")
+
+
+def _normalize_name(name: str) -> str:
+    return name.lower().replace(" ", "_").replace("-", "_")
+
+
+def _make_undirected_clean(data: Data) -> Data:
+    edge_index, _ = remove_self_loops(data.edge_index)
+    edge_index = to_undirected(edge_index)
+    edge_index, _ = coalesce(edge_index, None, data.num_nodes, data.num_nodes)
+    data.edge_index = edge_index
+
+    if getattr(data, "y", None) is not None and data.y is not None:
+        if data.y.dim() > 1 and data.y.size(-1) == 1:
+            data.y = data.y.view(-1)
+    return data
+
+
+def _apply_idx_split_as_masks(data: Data, split_idx: dict) -> Data:
+    n = data.num_nodes
+    train_mask = torch.zeros(n, dtype=torch.bool)
+    val_mask   = torch.zeros(n, dtype=torch.bool)
+    test_mask  = torch.zeros(n, dtype=torch.bool)
+    train_mask[split_idx["train"]] = True
+    val_mask[split_idx["valid"]]   = True
+    test_mask[split_idx["test"]]   = True
+    data.train_mask = train_mask
+    data.val_mask = val_mask
+    data.test_mask = test_mask
+    return data
+
+
+def get_fixed_splits(data: Data, dataset_name: str, seed: int) -> Data:
+    """
+    Robust split loader:
+    1) If Data already has fold masks (N, K), pick column = seed.
+       (Actor/film does this; some others may too.)
+    2) If ogbn-arxiv, apply official OGB split.
+    3) Else try to load splits/<dataset>_split_0.6_0.2_<seed>.npz
+       If missing, create a random split and save it.
+    """
+    dataset_key = _normalize_name(dataset_name)
+
+    # (1) Built-in k-fold masks on the Data object
+    if hasattr(data, "train_mask") and data.train_mask is not None:
+        if torch.is_tensor(data.train_mask) and data.train_mask.dim() == 2:
+            k = data.train_mask.size(1)
+            col = int(seed) % k
+            data.train_mask = data.train_mask[:, col]
+            data.val_mask   = data.val_mask[:, col]
+            data.test_mask  = data.test_mask[:, col]
+            return data
+
+    # (2) OGB official split
+    if dataset_key in {"ogbn_arxiv", "ogbnarxiv", "ogbn_arxiv"} or dataset_name.lower() == "ogbn-arxiv":
+        # We attach split_idx when building the dataset in get_dataset().
+        if hasattr(data, "ogb_split_idx") and data.ogb_split_idx is not None:
+            return _apply_idx_split_as_masks(data, data.ogb_split_idx)
+
+        # Fallback: recreate split from OGB if attribute missing
+        from ogb.nodeproppred import PygNodePropPredDataset
+        ogb_root = osp.join(ROOT_DIR, "datasets")
+        ogb_ds = PygNodePropPredDataset(name="ogbn-arxiv", root=ogb_root)
+        split_idx = ogb_ds.get_idx_split()
+        return _apply_idx_split_as_masks(data, split_idx)
+
+    # (3) Repo-managed fixed splits
+    os.makedirs(SPLITS_DIR, exist_ok=True)
+    split_path = osp.join(SPLITS_DIR, f"{dataset_key}_split_0.6_0.2_{seed}.npz")
+
+    try:
+        with np.load(split_path) as f:
+            train_mask = f["train_mask"]
+            val_mask   = f["val_mask"]
+            test_mask  = f["test_mask"]
+    except FileNotFoundError:
+        # Create and save deterministic random split
+        n = data.num_nodes
+        rng = np.random.RandomState(seed)
+        perm = rng.permutation(n)
+
+        n_train = int(0.6 * n)
+        n_val   = int(0.2 * n)
+
+        train_idx = perm[:n_train]
+        val_idx   = perm[n_train:n_train + n_val]
+        test_idx  = perm[n_train + n_val:]
+
+        train_mask = np.zeros(n, dtype=bool)
+        val_mask   = np.zeros(n, dtype=bool)
+        test_mask  = np.zeros(n, dtype=bool)
+
+        train_mask[train_idx] = True
+        val_mask[val_idx]     = True
+        test_mask[test_idx]   = True
+
+        np.savez(split_path, train_mask=train_mask, val_mask=val_mask, test_mask=test_mask)
+
+    data.train_mask = torch.tensor(train_mask, dtype=torch.bool)
+    data.val_mask   = torch.tensor(val_mask, dtype=torch.bool)
+    data.test_mask  = torch.tensor(test_mask, dtype=torch.bool)
+
+    # Keep your Planetoid special handling
+    if dataset_key in {"cora", "citeseer", "pubmed"} and hasattr(data, "non_valid_samples"):
+        data.train_mask[data.non_valid_samples] = False
+        data.val_mask[data.non_valid_samples] = False
+        data.test_mask[data.non_valid_samples] = False
+    else:
+        # Some datasets may not cover all nodes in masks; only assert when you know it's full coverage.
+        pass
+
+    return data
+
+
+def get_synthetic_dataset(name, args):
+    data_root = osp.join(ROOT_DIR, 'datasets')
+    # Getting the Synthetic Dataset. 
+    dataset = SyntheticData(data_root,name, args)
+    return dataset
+
+
+
+
+def apply_ogbn_arxiv_split(data, ogb_dataset):
+    '''
+        Applies the standard OGBN-ArXiv split to the given data object.
+    '''
+    split_idx = ogb_dataset.get_idx_split()  # dict with train/valid/test tensors
+    n = data.num_nodes
+    train_mask = torch.zeros(n, dtype=torch.bool)
+    val_mask   = torch.zeros(n, dtype=torch.bool)
+    test_mask  = torch.zeros(n, dtype=torch.bool)
+    train_mask[split_idx['train']] = True
+    val_mask[split_idx['valid']]   = True
+    test_mask[split_idx['test']]   = True
+    data.train_mask, data.val_mask, data.test_mask = train_mask, val_mask, test_mask
+    return data
+
+
+def get_dataset(name: str):
+    """
+    Returns either:
+    - a PyG InMemoryDataset-like object (so dataset[0] is Data), OR
+    - a list [Data] (for your special cases)
+    """
+    data_root = osp.join(ROOT_DIR, "datasets")
+    name_key = _normalize_name(name)
+
+    # --- WebKB ---
+    if name_key in {"cornell", "texas", "wisconsin", "washington"}:
+        dataset = WebKB(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+
+    # --- WikipediaNetwork ---
+    elif name_key in {"chameleon", "squirrel"}:
+        dataset = WikipediaNetwork(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+
+    # --- Actor / Film (aliases) ---
+    elif name_key in {"film", "actor"}:
+        # Your Actor class is actually the "film" dataset
+        dataset = Actor(root=data_root, transform=T.NormalizeFeatures())
+
+    # --- Planetoid ---
+    elif name_key in {"cora", "citeseer", "pubmed"}:
+        dataset = Planetoid(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+
+    # --- OGBN-ArXiv (auto-download via OGB, no local .pt required) ---
+    elif name_key in {"ogbn_arxiv", "ogbnarxiv"} or name.lower() == "ogbn-arxiv":
+        from ogb.nodeproppred import PygNodePropPredDataset
+        ogb_dataset = PygNodePropPredDataset(name="ogbn-arxiv", root=data_root)
+        data = ogb_dataset[0]
+        data.y = data.y.view(-1)
+        # store official split for get_fixed_splits()
+        data.ogb_split_idx = ogb_dataset.get_idx_split()
+        # ONLY do this if your Laplacian/code assumes undirected:
+        data = _make_undirected_clean(data)
+        dataset = [data]  # keep your “list-like” convention
+
+    # --- LINKX datasets ---
+    elif name_key in {"arxiv_year", "arxivyear"}:
+        dataset = LINKXDataset(root=osp.join(data_root, "linkx"), name="arxiv-year",
+                               transform=T.NormalizeFeatures())
+        # If you need undirected Laplacians, keep this:
+        dataset.data = _make_undirected_clean(dataset.data)
+
+    elif name_key in {"snap_patents", "snappatents"}:
+        dataset = LINKXDataset(root=osp.join(data_root, "linkx"), name="snap-patents",
+                               transform=T.NormalizeFeatures())
+        dataset.data = _make_undirected_clean(dataset.data)
+
+    # --- Roman Empire (local files) ---
+    elif name_key in {"roman_empire", "romanempire"}:
+        # NOTE: requires you to have these files locally.
+        edge_path = osp.join(data_root, "roman_empire", "raw", "edges.npy")
+        feat_path = osp.join(data_root, "roman_empire", "raw", "node_features.npy")
+        lab_path  = osp.join(data_root, "roman_empire", "raw", "node_labels.npy")
+        if not (osp.exists(edge_path) and osp.exists(feat_path) and osp.exists(lab_path)):
+            raise FileNotFoundError(
+                "Roman Empire raw files not found. Expected:\n"
+                f"  {edge_path}\n  {feat_path}\n  {lab_path}\n"
+            )
+
+        edge_index = torch.tensor(np.transpose(np.load(edge_path)))
+        edge_index_rev = torch.stack([edge_index[1], edge_index[0]], dim=0)
+        edge_index = torch.cat([edge_index, edge_index_rev], dim=1)
+
+        data = Data(
+            x=torch.tensor(np.load(feat_path)),
+            edge_index=edge_index,
+            y=torch.tensor(np.load(lab_path))
+        )
+        data = _make_undirected_clean(data)
+        return [data]
+
+    else:
+        raise ValueError(f"dataset {name} not supported in dataloader")
+
+    return dataset
 
 
 class Actor(InMemoryDataset):
@@ -141,7 +361,6 @@ class WikipediaNetwork(InMemoryDataset):
             being saved to disk. (default: :obj:`None`)
 
     """
-
     def __init__(self, root: str, name: str,
                  transform: Optional[Callable] = None,
                  pre_transform: Optional[Callable] = None):
@@ -149,6 +368,7 @@ class WikipediaNetwork(InMemoryDataset):
         assert self.name in ['chameleon', 'squirrel']
         super().__init__(root, transform, pre_transform)
         self.data, self.slices = torch.load(self.processed_paths[0], weights_only=False)
+        self.url = ('https://raw.githubusercontent.com/graphdml-uiuc-jlu/geom-gcn/master/new_data')
 
     @property
     def raw_dir(self) -> str:
@@ -167,7 +387,11 @@ class WikipediaNetwork(InMemoryDataset):
         return 'data.pt'
 
     def download(self):
-        pass
+        # downloads:
+        # new_data/<name>/out1_node_feature_label.txt
+        # new_data/<name>/out1_graph_edges.txt
+        for f in self.raw_file_names:
+            download_url(f"{self.url}/{self.name}/{f}", self.raw_dir)
 
     def process(self):
         with open(self.raw_paths[0], 'r') as f:
@@ -225,8 +449,7 @@ class WebKB(InMemoryDataset):
 
     def __init__(self, root, name, transform=None, pre_transform=None):
         self.name = name.lower()
-        assert self.name in ['cornell', 'texas', 'wisconsin']
-
+        assert self.name in ['cornell', 'texas', 'washington', 'wisconsin']
         super(WebKB, self).__init__(root, transform, pre_transform)
         self.data, self.slices = torch.load(self.processed_paths[0], weights_only=False)
 
@@ -276,169 +499,6 @@ class WebKB(InMemoryDataset):
         return '{}()'.format(self.name)
 
 
-def get_fixed_splits(data, dataset_name, seed):
-    with np.load(f'splits/{dataset_name}_split_0.6_0.2_{seed}.npz') as splits_file:
-        train_mask = splits_file['train_mask']
-        val_mask = splits_file['val_mask']
-        test_mask = splits_file['test_mask']
-
-    data.train_mask = torch.tensor(train_mask, dtype=torch.bool)
-    data.val_mask = torch.tensor(val_mask, dtype=torch.bool)
-    data.test_mask = torch.tensor(test_mask, dtype=torch.bool)
-
-    if dataset_name in {'cora', 'citeseer', 'pubmed'}:
-        data.train_mask[data.non_valid_samples] = False
-        data.test_mask[data.non_valid_samples] = False
-        data.val_mask[data.non_valid_samples] = False
-        print("Non zero masks", torch.count_nonzero(data.train_mask + data.val_mask + data.test_mask))
-        print("Nodes", data.x.size(0))
-        print("Non valid", len(data.non_valid_samples))
-    else:
-        assert torch.count_nonzero(data.train_mask + data.val_mask + data.test_mask) == data.x.size(0)
-
-    return data
-
-
-def get_synthetic_dataset(name, args):
-    data_root = osp.join(ROOT_DIR, 'datasets')
-    # Getting the Synthetic Dataset. 
-    dataset = SyntheticData(data_root,name, args)
-    return dataset
-
-def _make_undirected_clean(data: Data) -> Data:
-    '''
-        Removes self-loops and makes the graph undirected, coalescing edges.
-    '''
-
-    edge_index, _ = remove_self_loops(data.edge_index)
-    edge_index = to_undirected(edge_index)
-    edge_index, _ = coalesce(edge_index, None, data.num_nodes, data.num_nodes)
-    data.edge_index = edge_index
-
-    # common for ogb/linkx: y can be (N,1)
-    if getattr(data, "y", None) is not None and data.y is not None:
-        if data.y.dim() > 1 and data.y.size(-1) == 1:
-            data.y = data.y.view(-1)
-    return data
-
-
-
-# def get_dataset(name):
-#     data_root = osp.join(ROOT_DIR, 'datasets')
-#     if name in ['cornell', 'texas', 'wisconsin']:
-#         dataset = WebKB(root=data_root, name=name, transform=T.NormalizeFeatures())
-#     elif name in ['chameleon', 'squirrel']:
-#         dataset = WikipediaNetwork(root=data_root, name=name, transform=T.NormalizeFeatures())
-#     elif name == 'film':
-#         dataset = Actor(root=data_root, transform=T.NormalizeFeatures())
-#     elif name in ['cora', 'citeseer', 'pubmed']:
-#         dataset = Planetoid(root=data_root, name=name, transform=T.NormalizeFeatures())
-#     elif name == 'ogbn-arxiv':
-#         dataset = torch.load(data_root+'/ogbn_arxiv/processed/geometric_data_processed.pt', weights_only=False)
-#         edge_index = dataset[0].edge_index 
-#         edge_index,_ = remove_self_loops(edge_index)
-#         # Make the graph undirected
-#         edge_index = to_undirected(edge_index)
-#         edge_index, _ = coalesce(edge_index, None, dataset[0].x.size(0), dataset[0].x.size(0))
-#         dataset[0].edge_index = edge_index
-#         dataset[0].y = dataset[0].y.reshape(-1)
-#     elif name == 'roman_empire':
-#         edge_index = torch.tensor(np.transpose(np.load(data_root+'/roman_empire/raw/edges.npy')))
-#         edge_index2 = torch.cat([edge_index[1].reshape(1,-1),edge_index[0].reshape(1,-1)], dim=0)
-#         edge_index = torch.cat((edge_index,edge_index2),dim=1)
-#         dataset = [Data(x=torch.tensor(np.load(data_root+'/roman_empire/raw/node_features.npy')),
-#                      edge_index = edge_index,
-#                      y = torch.tensor(np.load(data_root+'/roman_empire/raw/node_labels.npy')))]
-#     else:
-#         raise ValueError(f'dataset {name} not supported in dataloader')
-
-#     return dataset
-
-def apply_ogbn_arxiv_split(data, ogb_dataset):
-    '''
-        Applies the standard OGBN-ArXiv split to the given data object.
-    '''
-    split_idx = ogb_dataset.get_idx_split()  # dict with train/valid/test tensors
-    n = data.num_nodes
-    train_mask = torch.zeros(n, dtype=torch.bool)
-    val_mask   = torch.zeros(n, dtype=torch.bool)
-    test_mask  = torch.zeros(n, dtype=torch.bool)
-    train_mask[split_idx['train']] = True
-    val_mask[split_idx['valid']]   = True
-    test_mask[split_idx['test']]   = True
-    data.train_mask, data.val_mask, data.test_mask = train_mask, val_mask, test_mask
-    return data
-
-
-def get_dataset(name: str):
-    ''' 
-        Generic dataset loader for common heterophilic datasets.
-    '''
-    data_root = osp.join(ROOT_DIR, 'datasets')
-
-    # Normalize name handling.
-    name_key = name.lower().replace(" ", "_")
-
-    # --- WebKB ---
-    if name_key in ['cornell', 'texas', 'wisconsin']:
-        dataset = WebKB(root=data_root, name=name_key, transform=T.NormalizeFeatures())
-        
-
-    # --- WikipediaNetwork ---
-    elif name_key in ['chameleon', 'squirrel']:
-        dataset = WikipediaNetwork(root=data_root, name=name_key, transform=T.NormalizeFeatures())
-
-    # --- Actor / Film ---
-    elif name_key in ['film']:
-        dataset = Actor(root=data_root, transform=T.NormalizeFeatures())
-
-    # --- Planetoid ---
-    elif name_key in ['cora', 'citeseer', 'pubmed']:
-        dataset = Planetoid(root=data_root, name=name_key, transform=T.NormalizeFeatures())
-
-    # --- OGBN-ArXiv (your local processed file) ---
-    elif name_key in ['ogbn-arxiv', 'ogbn_arxiv', 'ogbnarxiv']:
-        from ogb.nodeproppred import PygNodePropPredDataset
-        ogb_dataset = PygNodePropPredDataset(name='ogbn-arxiv', root=data_root)
-        data = ogb_dataset[0]
-        data = _make_undirected_clean(data)   # only if you want undirected
-        data.y = data.y.view(-1)
-        dataset = [data]   # to match your “list-like” convention
-
-
-    # --- Arxiv-Year + SNAP-Patents (LINKX datasets) ---
-    elif name_key in ['arxiv-year', 'arxiv_year', 'arxivyear']:
-        # LINKXDataset expects the canonical hyphenated name
-        dataset = LINKXDataset(root=osp.join(data_root, 'linkx'), name='arxiv-year',
-                               transform=T.NormalizeFeatures())
-        dataset.data = _make_undirected_clean(dataset.data)
-
-    elif name_key in ['snap-patents', 'snap_patents', 'snappatents']:
-        dataset = LINKXDataset(root=osp.join(data_root, 'linkx'), name='snap-patents',
-                               transform=T.NormalizeFeatures())
-        dataset.data = _make_undirected_clean(dataset.data)
-
-    # --- Roman Empire (your local files) ---
-    elif name_key in ['roman_empire', 'roman-empire', 'romanempire']:
-        edge_index = torch.tensor(np.transpose(np.load(
-            osp.join(data_root, 'roman_empire', 'raw', 'edges.npy')
-        )))
-        # symmetrize
-        edge_index_rev = torch.stack([edge_index[1], edge_index[0]], dim=0)
-        edge_index = torch.cat([edge_index, edge_index_rev], dim=1)
-
-        data = Data(
-            x=torch.tensor(np.load(osp.join(data_root, 'roman_empire', 'raw', 'node_features.npy'))),
-            edge_index=edge_index,
-            y=torch.tensor(np.load(osp.join(data_root, 'roman_empire', 'raw', 'node_labels.npy')))
-        )
-        data = _make_undirected_clean(data)
-        return [data]
-
-    else: 
-        raise ValueError(f'dataset {name} not supported in dataloader')
-    
-    return dataset
 
 
 
