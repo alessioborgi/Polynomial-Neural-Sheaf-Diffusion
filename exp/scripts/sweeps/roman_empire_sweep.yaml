@@ -10,15 +10,35 @@ parameters:
   dataset:
     value: roman_empire
   model:
-    value: GeneralSheafPolynomial
+    value: DiagSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+                                      #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
+                                      #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
+                                      #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
+  
 
-  polynomial_type:
-    value: ChebyshevType1
+
+  ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
+  polynomial_type:                    
+    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+                                      #                    ChebyshevType4, ChebyshevInterpolation, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
-    value: analytic
-  poly_layers_K:
+    value: analytic   # Possible values: ["iterative", "analytic"]
+    # distribution: categorical
+    # values: ["iterative", "analytic"]
+  poly_layers_K:                      # Filter degree
     distribution: categorical
     values: [2, 3, 4, 5, 8, 12, 16]
+  # gegenbauer_lambda:                  # Must be >0 .
+  #   distribution: categorical
+  #   values: [0.5, 1.0, 1.5]
+  # jacobi_alpha:                       # Must be >-1 .
+  #   distribution: categorical
+  #   values: [-0.5, 0.0, 0.5, 1.0]
+  # jacobi_beta:                        # Must be >-1 .
+  #   distribution: categorical
+  #   values: [-0.5, 0.0, 0.5, 1.0]
+  #################################################################################################################
+
 
   d:
     distribution: categorical

@@ -9,6 +9,7 @@ import numpy as np
 import torch
 import torch_geometric.transforms as T
 from typing import Optional, Callable, List, Union
+from torch_geometric.datasets import HeterophilousGraphDataset
 from torch_geometric.data import InMemoryDataset, download_url, Data
 from torch_geometric.utils import remove_self_loops
 from torch_geometric.utils.undirected import to_undirected
@@ -168,7 +169,7 @@ def get_dataset(name: str):
     name_key = _normalize_name(name)
 
     # --- WebKB ---
-    if name_key in {"cornell", "texas", "wisconsin", "washington"}:
+    if name_key in {"cornell", "texas", "wisconsin"}:
         dataset = WebKB(root=data_root, name=name_key, transform=T.NormalizeFeatures())
 
     # --- WikipediaNetwork ---
@@ -195,9 +196,9 @@ def get_dataset(name: str):
         # ONLY do this if your Laplacian/code assumes undirected:
         data = _make_undirected_clean(data)
         dataset = [data]  # keep your “list-like” convention
-
+ 
     # --- LINKX datasets ---
-    elif name_key in {"arxiv_year", "arxivyear"}:
+    elif name_key in {"arxiv_year", "arxivyear", "arxiv-year"}:
         dataset = LINKXDataset(root=osp.join(data_root, "linkx"), name="arxiv-year",
                                transform=T.NormalizeFeatures())
         # If you need undirected Laplacians, keep this:
@@ -210,27 +211,13 @@ def get_dataset(name: str):
 
     # --- Roman Empire (local files) ---
     elif name_key in {"roman_empire", "romanempire"}:
-        # NOTE: requires you to have these files locally.
-        edge_path = osp.join(data_root, "roman_empire", "raw", "edges.npy")
-        feat_path = osp.join(data_root, "roman_empire", "raw", "node_features.npy")
-        lab_path  = osp.join(data_root, "roman_empire", "raw", "node_labels.npy")
-        if not (osp.exists(edge_path) and osp.exists(feat_path) and osp.exists(lab_path)):
-            raise FileNotFoundError(
-                "Roman Empire raw files not found. Expected:\n"
-                f"  {edge_path}\n  {feat_path}\n  {lab_path}\n"
-            )
-
-        edge_index = torch.tensor(np.transpose(np.load(edge_path)))
-        edge_index_rev = torch.stack([edge_index[1], edge_index[0]], dim=0)
-        edge_index = torch.cat([edge_index, edge_index_rev], dim=1)
-
-        data = Data(
-            x=torch.tensor(np.load(feat_path)),
-            edge_index=edge_index,
-            y=torch.tensor(np.load(lab_path))
+        dataset = HeterophilousGraphDataset(
+            root=osp.join(data_root, "heterophilous"),
+            name="roman_empire",
+            transform=T.NormalizeFeatures(),
         )
-        data = _make_undirected_clean(data)
-        return [data]
+        dataset.data = _make_undirected_clean(dataset.data)  # if your laplacian assumes undirected
+
 
     else:
         raise ValueError(f"dataset {name} not supported in dataloader")
@@ -449,7 +436,7 @@ class WebKB(InMemoryDataset):
 
     def __init__(self, root, name, transform=None, pre_transform=None):
         self.name = name.lower()
-        assert self.name in ['cornell', 'texas', 'washington', 'wisconsin']
+        assert self.name in ['cornell', 'texas','wisconsin']
         super(WebKB, self).__init__(root, transform, pre_transform)
         self.data, self.slices = torch.load(self.processed_paths[0], weights_only=False)
 
