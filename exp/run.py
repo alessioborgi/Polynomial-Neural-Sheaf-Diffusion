@@ -517,7 +517,6 @@ if __name__ == "__main__":
     test_acc_mean, val_acc_mean = np.mean(results, axis=0) * 100
     test_acc_std = np.sqrt(np.var(results, axis=0)[0]) * 100
 
-    # EXACTLY AS BEFORE in both modes: keep these top-level keys
     wandb_results = {"test_acc": float(test_acc_mean), "val_acc": float(val_acc_mean), "test_acc_std": float(test_acc_std)}
     wandb.log(wandb_results)
 
