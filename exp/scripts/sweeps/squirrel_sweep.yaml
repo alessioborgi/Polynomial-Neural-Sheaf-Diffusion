@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: squirrel
   model:
-    value: GeneralSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: BundleSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
@@ -104,7 +104,7 @@ parameters:
   entity:
     value: adavit   
   cuda:
-    value: 0
+    value: 1
 
 command:
   - ${env}

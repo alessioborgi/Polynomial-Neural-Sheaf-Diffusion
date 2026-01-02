@@ -1,7 +1,8 @@
 # resource_analysis.py
 import time
 import threading
-from typing import Optional, Dict, Any, List, Tuple
+from collections import deque
+from typing import Optional, Dict, Any, List, Tuple, Callable
 
 import numpy as np
 import torch
@@ -54,22 +55,27 @@ def device_cuda_index(device: torch.device) -> Optional[int]:
 
 
 class ResourceMonitor:
-    """
-    Background polling of:
-      - CPU%, RAM, DISK (psutil)
-      - GPU util%, VRAM (pynvml)
-    Logs to W&B with commit=False to avoid interfering with step logs.
-    """
-    def __init__(self, cuda_index: Optional[int], log_every_s: float = 1.0, disk_path: str = ".", prefix: str = "sys"):
+    def __init__(
+        self,
+        cuda_index: Optional[int],
+        log_every_s: float = 1.0,
+        disk_path: str = ".",
+        prefix: str = "sys",
+        step_fn: Optional[Callable[[], Optional[int]]] = None,
+        log_to_wandb: bool = True,
+    ):
         self.cuda_index = cuda_index
         self.log_every_s = float(log_every_s)
         self.disk_path = disk_path
         self.prefix = prefix
 
+        self.step_fn = step_fn
+        self.log_to_wandb = bool(log_to_wandb)
+
         self._stop = threading.Event()
         self._t = None
         self._t0 = None
-        self.samples: List[Dict[str, Any]] = []
+        self.samples = []
 
         self._nvml_inited = False
         self._nvml_handle = None
@@ -168,12 +174,18 @@ class ResourceMonitor:
             }
 
             self.samples.append(row)
-            try:
-                wandb.log(row, commit=False)
-            except Exception:
-                pass
-
-            time.sleep(self.log_every_s)
+            if self.log_to_wandb:
+                try:
+                    step = self.step_fn() if self.step_fn is not None else None
+                    if step is None:
+                        # If you *must* log without step, then DO NOT use explicit steps elsewhere.
+                        wandb.log(row, commit=False)
+                    else:
+                        wandb.log(row, step=int(step), commit=False)
+                except Exception:
+                    pass
+                
+            self._stop.wait(self.log_every_s)
 
     def aggregates(self) -> Dict[str, float]:
         """
@@ -254,7 +266,7 @@ def train_step_with_optional_flops(
 
         with torch_profile(
             activities=acts,
-            record_shapes=False,
+            record_shapes=True,
             profile_memory=False,
             with_stack=False,
             with_flops=True,
