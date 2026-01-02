@@ -11,6 +11,7 @@ from torch_sparse import SparseTensor, coalesce
 from torch_geometric.data import InMemoryDataset, download_url, Data
 from torch_geometric.utils.undirected import to_undirected
 from torch_geometric.utils import remove_self_loops
+from torch_geometric.datasets import LINKXDataset
 from utils.classic import Planetoid
 from definitions import ROOT_DIR
 
@@ -302,6 +303,24 @@ def get_synthetic_dataset(name, args):
     dataset = SyntheticData(data_root,name, args)
     return dataset
 
+def _make_undirected_clean(data: Data) -> Data:
+    '''
+        Removes self-loops and makes the graph undirected, coalescing edges.
+    '''
+
+    edge_index, _ = remove_self_loops(data.edge_index)
+    edge_index = to_undirected(edge_index)
+    edge_index, _ = coalesce(edge_index, None, data.num_nodes, data.num_nodes)
+    data.edge_index = edge_index
+
+    # common for ogb/linkx: y can be (N,1)
+    if getattr(data, "y", None) is not None and data.y is not None:
+        if data.y.dim() > 1 and data.y.size(-1) == 1:
+            data.y = data.y.view(-1)
+    return data
+
+
+
 def get_dataset(name):
     data_root = osp.join(ROOT_DIR, 'datasets')
     if name in ['cornell', 'texas', 'wisconsin']:
@@ -331,6 +350,77 @@ def get_dataset(name):
     else:
         raise ValueError(f'dataset {name} not supported in dataloader')
 
+    return dataset
+
+
+def get_dataset(name: str):
+    ''' 
+        Generic dataset loader for common heterophilic datasets.
+    '''
+    data_root = osp.join(ROOT_DIR, 'datasets')
+
+    # Normalize name handling.
+    name_key = name.lower().replace(" ", "_")
+
+    # --- WebKB ---
+    if name_key in ['cornell', 'texas', 'wisconsin', 'washington']:
+        dataset = WebKB(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+        
+
+    # --- WikipediaNetwork ---
+    elif name_key in ['chameleon', 'squirrel']:
+        dataset = WikipediaNetwork(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+
+    # --- Actor / Film ---
+    elif name_key in ['film', 'actor']:
+        dataset = Actor(root=data_root, transform=T.NormalizeFeatures())
+
+    # --- Planetoid ---
+    elif name_key in ['cora', 'citeseer', 'pubmed']:
+        dataset = Planetoid(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+
+    # --- OGBN-ArXiv (your local processed file) ---
+    elif name_key in ['ogbn-arxiv', 'ogbn_arxiv', 'ogbnarxiv']:
+        dataset = torch.load(
+            osp.join(data_root, 'ogbn_arxiv', 'processed', 'geometric_data_processed.pt'),
+            weights_only=False
+        )
+        # you stored it as a list-like container: dataset[0] is Data
+        dataset[0] = _make_undirected_clean(dataset[0])
+        dataset[0].y = dataset[0].y.reshape(-1)
+
+    # --- Arxiv-Year + SNAP-Patents (LINKX datasets) ---
+    elif name_key in ['arxiv-year', 'arxiv_year', 'arxivyear']:
+        # LINKXDataset expects the canonical hyphenated name
+        dataset = LINKXDataset(root=osp.join(data_root, 'linkx'), name='arxiv-year',
+                               transform=T.NormalizeFeatures())
+        dataset.data = _make_undirected_clean(dataset.data)
+
+    elif name_key in ['snap-patents', 'snap_patents', 'snappatents']:
+        dataset = LINKXDataset(root=osp.join(data_root, 'linkx'), name='snap-patents',
+                               transform=T.NormalizeFeatures())
+        dataset.data = _make_undirected_clean(dataset.data)
+
+    # --- Roman Empire (your local files) ---
+    elif name_key in ['roman_empire', 'roman-empire', 'romanempire']:
+        edge_index = torch.tensor(np.transpose(np.load(
+            osp.join(data_root, 'roman_empire', 'raw', 'edges.npy')
+        )))
+        # symmetrize
+        edge_index_rev = torch.stack([edge_index[1], edge_index[0]], dim=0)
+        edge_index = torch.cat([edge_index, edge_index_rev], dim=1)
+
+        data = Data(
+            x=torch.tensor(np.load(osp.join(data_root, 'roman_empire', 'raw', 'node_features.npy'))),
+            edge_index=edge_index,
+            y=torch.tensor(np.load(osp.join(data_root, 'roman_empire', 'raw', 'node_labels.npy')))
+        )
+        data = _make_undirected_clean(data)
+        return [data]
+
+    else: 
+        raise ValueError(f'dataset {name} not supported in dataloader')
+    
     return dataset
 
 
