@@ -218,7 +218,17 @@ def get_dataset(name: str):
         )
         dataset.data = _make_undirected_clean(dataset.data)  # if your laplacian assumes undirected
 
-
+    elif name_key in {
+        "amazon_ratings", "amazonratings", "amazon-ratings",
+        "amazon_rating", "amazonrating"
+    }:
+        dataset = HeterophilousGraphDataset(
+            root=osp.join(data_root, "heterophilous"),
+            name="amazon-ratings",               # NOTE: PyG canonical name
+            transform=T.NormalizeFeatures(),
+        )
+        dataset.data = _make_undirected_clean(dataset.data)
+        
     else:
         raise ValueError(f"dataset {name} not supported in dataloader")
 
