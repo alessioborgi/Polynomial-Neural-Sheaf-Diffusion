@@ -2,6 +2,7 @@
 # SPDX-License-Identifier: Apache-2.0
 
 # pip install ogb
+# pip install -U gdown scipy
 
 import os
 import os.path as osp
@@ -15,7 +16,6 @@ from torch_geometric.utils import remove_self_loops
 from torch_geometric.utils.undirected import to_undirected
 from torch_sparse import coalesce
 
-from torch_geometric.datasets import LINKXDataset
 from utils.classic import Planetoid
 from definitions import ROOT_DIR
 
@@ -158,6 +158,28 @@ def apply_ogbn_arxiv_split(data, ogb_dataset):
     data.train_mask, data.val_mask, data.test_mask = train_mask, val_mask, test_mask
     return data
 
+def load_arxiv_year_via_ogb(root: str):
+    """
+    Builds arxiv-year from ogbn-arxiv: label = node_year (commonly used setup). :contentReference[oaicite:4]{index=4}
+    Returns a list [Data] to match your convention.
+    """
+    from ogb.nodeproppred import PygNodePropPredDataset
+
+    ogb_ds = PygNodePropPredDataset(name="ogbn-arxiv", root=root)
+    data = ogb_ds[0]
+
+    if not hasattr(data, "node_year"):
+        raise AttributeError(
+            "ogbn-arxiv Data has no 'node_year' attribute in your OGB/PyG version. "
+            "Print(data) to inspect available fields."
+        )
+
+    data.y = data.node_year.view(-1).long()
+    data = _make_undirected_clean(data)
+
+    # You can still store the official split idx (even if labels changed)
+    data.ogb_split_idx = ogb_ds.get_idx_split()
+    return [data]
 
 def get_dataset(name: str):
     """
@@ -197,17 +219,18 @@ def get_dataset(name: str):
         data = _make_undirected_clean(data)
         dataset = [data]  # keep your “list-like” convention
  
-    # --- LINKX datasets ---
+     # --- arxiv-year (OGB-based build) ---
     elif name_key in {"arxiv_year", "arxivyear", "arxiv-year"}:
-        dataset = LINKXDataset(root=osp.join(data_root, "linkx"), name="arxiv-year",
-                               transform=T.NormalizeFeatures())
-        # If you need undirected Laplacians, keep this:
-        dataset.data = _make_undirected_clean(dataset.data)
+        dataset = load_arxiv_year_via_ogb(data_root)
 
-    elif name_key in {"snap_patents", "snappatents"}:
-        dataset = LINKXDataset(root=osp.join(data_root, "linkx"), name="snap-patents",
-                               transform=T.NormalizeFeatures())
-        dataset.data = _make_undirected_clean(dataset.data)
+    # --- snap-patents (Drive .mat download + convert) ---
+    elif name_key in {"snap_patents", "snappatents", "snap-patents"}:
+        dataset = SnapPatents(
+            root=osp.join(data_root, "snap_patents"),
+            transform=T.NormalizeFeatures(),
+        )
+        # dataset.data already cleaned in process()
+
 
     # --- Roman Empire (local files) ---
     elif name_key in {"roman_empire", "romanempire"}:
@@ -661,3 +684,115 @@ class SyntheticData(InMemoryDataset):
 
     def __repr__(self):
         return '{}()'.format(self.name)
+
+
+class SnapPatents(InMemoryDataset):
+    """
+    Downloads snap_patents.mat (Google Drive) and converts to a PyG Data object.
+
+    Source is the commonly used Non-Homophily-Large-Scale benchmark assets. :contentReference[oaicite:2]{index=2}
+    """
+    # This is the Google Drive "uc?id=" link corresponding to snap_patents.mat in that benchmark README.
+    # If the file ever moves, update this ID based on the README source.
+    gdrive_url = "https://drive.google.com/uc?id=1ldh23TSY1PwXia6dU0MYcpyEgX-w3Hia"  # snap_patents.mat :contentReference[oaicite:3]{index=3}
+
+    def __init__(self, root: str, transform=None, pre_transform=None):
+        super().__init__(root, transform, pre_transform)
+        self.data, self.slices = torch.load(self.processed_paths[0], weights_only=False)
+
+    @property
+    def raw_file_names(self):
+        return ["snap_patents.mat"]
+
+    @property
+    def processed_file_names(self):
+        return ["data.pt"]
+
+    def download(self):
+        os.makedirs(self.raw_dir, exist_ok=True)
+        out_path = self.raw_paths[0]
+
+        # Use gdown because Drive links are not direct-file URLs.
+        try:
+            import gdown
+        except ImportError as e:
+            raise ImportError(
+                "snap-patents download requires gdown. Install with: pip install gdown"
+            ) from e
+
+        gdown.download(self.gdrive_url, out_path, quiet=False)
+
+    def process(self):
+        try:
+            import scipy.io as sio
+        except ImportError as e:
+            raise ImportError(
+                "snap-patents processing requires scipy. Install with: pip install scipy"
+            ) from e
+
+        mat = sio.loadmat(self.raw_paths[0])
+
+        # ---- Robust key discovery (mat files vary across repos) ----
+        def pick_first(keys):
+            for k in keys:
+                if k in mat:
+                    return k
+            return None
+
+        x_key = pick_first(["x", "features", "node_features", "node_feat", "node_feat"])  # ok
+        y_key = pick_first(["y", "labels", "label", "node_labels", "years", "year", "node_year"])  # <-- ADD THESE
+        adj_key = pick_first(["adj", "A", "network", "edge_index"])  # ok
+
+        if x_key is None or y_key is None or adj_key is None:
+            raise KeyError(
+                f"Could not find required keys in .mat. Found keys={list(mat.keys())}. "
+                f"Need one of x={['x','features','node_features','node_feat']}, "
+                f"y={['y','labels','label','node_labels','years','year','node_year']}, "
+                f"adj={['adj','A','network','edge_index']}."
+            )
+
+        X = mat[x_key]
+        Y = mat[y_key]
+        A = mat[adj_key]
+
+        # ---- X -> tensor ----
+        try:
+            import scipy.sparse as sp
+            if sp.issparse(X):
+                x = torch.from_numpy(X.tocsr().astype(np.float32).toarray())
+            else:
+                x = torch.tensor(X, dtype=torch.float32)
+        except Exception:
+            x = torch.tensor(X, dtype=torch.float32)
+
+        # ---- Y -> contiguous class ids ----
+        y_raw = torch.tensor(np.array(Y).squeeze(), dtype=torch.long)
+
+        # IMPORTANT: remap arbitrary years (e.g., 1976..2017) to 0..C-1
+        # so CrossEntropyLoss works properly.
+        _, y = torch.unique(y_raw, sorted=True, return_inverse=True)
+
+        # ---- edge_index ----
+        if isinstance(A, np.ndarray) and A.ndim == 2 and A.shape[0] == 2:
+            edge_index = torch.tensor(A, dtype=torch.long)
+        else:
+            # if it is sparse adjacency (not your case right now)
+            import scipy.sparse as sp
+            if not sp.issparse(A):
+                A = sp.coo_matrix(A)
+            A = A.tocoo()
+            edge_index = torch.stack(
+                [torch.from_numpy(A.row).long(), torch.from_numpy(A.col).long()], dim=0
+            )
+
+        data = Data(x=x, edge_index=edge_index, y=y)
+        data = _make_undirected_clean(data)
+
+        if self.pre_transform is not None:
+            data = self.pre_transform(data)
+
+        torch.save(self.collate([data]), self.processed_paths[0])
+
+
+
+
