@@ -26,9 +26,34 @@
     Usage:
     ------------------------
     Example (Chameleon, discrete general polynomial model):
+
+    
         python ./visualizations/plot_spectral_response.py \
-            --dataset chameleon --model GeneralSheafPolynomial \
-            --epochs 200 --lr 0.01 --cuda 0 --out_png ./visualizations/figures/spectral_response.png
+            --dataset chameleon \
+            --model GeneralSheafPolynomial \
+            --polynomial_type ChebyshevType1 \
+            --chebyshev_layers_K 3 \
+            --out_png ./visualizations/figures/spectral_response.png \
+            --d 3 \
+            --layers 3 \
+            --hidden_channels 20 \
+            --left_weights True \
+            --right_weights True \
+            --lr 0.02 \
+            --maps_lr 0.005 \
+            --input_dropout 0.0 \
+            --dropout 0.7 \
+            --use_act True \
+            --normalised True \
+            --deg_normalised False \
+            --sparse_learner True \
+            --lambda_max_choice analytic \
+            --early_stopping 200 \
+            --weight_decay 0.005 \
+            --folds 10 \
+            --epochs 200 \
+            --cuda 0 \
+            
 
 """
 import os
