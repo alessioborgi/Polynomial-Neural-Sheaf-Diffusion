@@ -28,7 +28,7 @@
     Example (Chameleon, discrete general polynomial model):
         python ./visualizations/plot_spectral_response.py \
             --dataset chameleon --model GeneralSheafPolynomial \
-            --epochs 200 --lr 0.01 --cuda 0 --out_png visualizations/figures/spectral_response.png
+            --epochs 200 --lr 0.01 --cuda 0 --out_png ./visualizations/figures/spectral_response.png
 
 """
 import os
