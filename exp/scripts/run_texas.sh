@@ -15,7 +15,7 @@ python -m exp.run \
     --dropout=0.7 \
     --use_act=True \
     --model=DiagSheafPolynomial \
-    --polynomial_type="ChebyshevInterpolation" \
+    --polynomial_type="ChebyshevType1" \
     --normalised=True \
     --deg_normalised=False \
     --sparse_learner=True \
@@ -24,5 +24,6 @@ python -m exp.run \
     --early_stopping=200 \
     --weight_decay=0.005 \
     --folds=10 \
+    --cuda=0 \
     --entity="${ENTITY}"
     
