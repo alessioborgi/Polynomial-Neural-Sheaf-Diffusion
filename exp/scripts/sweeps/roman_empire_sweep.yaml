@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: roman_empire
   model:
-    value: DiagSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: BundleSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]

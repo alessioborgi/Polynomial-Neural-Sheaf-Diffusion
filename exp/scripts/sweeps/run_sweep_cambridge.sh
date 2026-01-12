@@ -1,6 +1,6 @@
 #!/bin/bash
 #SBATCH -J PolySheaf_Sweep
-#SBATCH --account=LIO-SL2-GPU
+#SBATCH --account=LIO-CHARM-SL2-GPU
 #SBATCH -p ampere
 #SBATCH --gres=gpu:1
 #SBATCH --nodes=1
@@ -28,6 +28,10 @@ echo "Wandb:  $(which wandb || echo NOT_FOUND)"
 wandb --version || { echo "ERROR: wandb not available in this env"; exit 1; }
 
 echo "Launching W&B Agent..."
-wandb agent adavit/JacobiSheafsGeneral_Squirrel/cqckpb9n
-
+# wandb agent adavit/ChebyshevT1SheafsDiag_AmazonRatings/ccpa7k78
+# wandb agent adavit/ChebyshevT1SheafsBundle_RomanEmpire/7nh2ynsy
+wandb agent adavit/ChebyshevT1SheafsDiag_Ogbn_Arxiv/6r725891
+# wandb agent adavit/ChebyshevT1SheafsDiag_WikiCS/w8rhgfc7
+# wandb agent adavit/JacobiSheafsGeneral_Squirrel/3f4er44t
+# wandb agent adavit/ChebyshevT1SheafsDiag_WikiCS/wl7wretn
 echo "=== Job End: $(date) ==="

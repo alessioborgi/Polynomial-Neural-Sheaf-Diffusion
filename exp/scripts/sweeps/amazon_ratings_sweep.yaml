@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: amazon-ratings
   model:
-    value: GeneralSheafPolynomial
+    value: DiagSheafPolynomial
 
   polynomial_type:
     value: ChebyshevType1
