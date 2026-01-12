@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: pubmed
   model:
-    value: GeneralSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
+    value: BundleSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
@@ -19,7 +19,7 @@ parameters:
 
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
-    value: ChebyshevType2             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+    value: Gegenbauer             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
                                       #                    ChebyshevType4, ChebyshevInterpolation, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]

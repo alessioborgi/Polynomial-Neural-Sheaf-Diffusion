@@ -10,7 +10,7 @@ import numpy as np
 import torch
 import torch_geometric.transforms as T
 from typing import Optional, Callable, List, Union
-from torch_geometric.datasets import HeterophilousGraphDataset
+from torch_geometric.datasets import HeterophilousGraphDataset, WikiCS
 from torch_geometric.data import InMemoryDataset, download_url, Data
 from torch_geometric.utils import remove_self_loops
 from torch_geometric.utils.undirected import to_undirected
@@ -66,11 +66,23 @@ def get_fixed_splits(data: Data, dataset_name: str, seed: int) -> Data:
     # (1) Built-in k-fold masks on the Data object
     if hasattr(data, "train_mask") and data.train_mask is not None:
         if torch.is_tensor(data.train_mask) and data.train_mask.dim() == 2:
-            k = data.train_mask.size(1)
-            col = int(seed) % k
-            data.train_mask = data.train_mask[:, col]
-            data.val_mask   = data.val_mask[:, col]
-            data.test_mask  = data.test_mask[:, col]
+            # Masks can be [num_nodes, K] or [K, num_nodes] depending on dataset.
+            if data.train_mask.size(0) == data.num_nodes:
+                k = data.train_mask.size(1)
+                col = int(seed) % k
+                data.train_mask = data.train_mask[:, col]
+                if torch.is_tensor(data.val_mask) and data.val_mask.dim() == 2:
+                    data.val_mask = data.val_mask[:, col]
+                if torch.is_tensor(data.test_mask) and data.test_mask.dim() == 2:
+                    data.test_mask = data.test_mask[:, col]
+            else:
+                k = data.train_mask.size(0)
+                col = int(seed) % k
+                data.train_mask = data.train_mask[col]
+                if torch.is_tensor(data.val_mask) and data.val_mask.dim() == 2:
+                    data.val_mask = data.val_mask[col]
+                if torch.is_tensor(data.test_mask) and data.test_mask.dim() == 2:
+                    data.test_mask = data.test_mask[col]
             return data
 
     # (2) OGB official split
@@ -206,6 +218,11 @@ def get_dataset(name: str):
     # --- Planetoid ---
     elif name_key in {"cora", "citeseer", "pubmed"}:
         dataset = Planetoid(root=data_root, name=name_key, transform=T.NormalizeFeatures())
+
+    # --- Wiki-CS ---
+    elif name_key in {"wiki_cs", "wikics", "wiki-cs"}:
+        dataset = WikiCS(root=data_root, transform=T.NormalizeFeatures())
+        dataset.data = _make_undirected_clean(dataset.data)
 
     # --- OGBN-ArXiv (auto-download via OGB, no local .pt required) ---
     elif name_key in {"ogbn_arxiv", "ogbnarxiv"} or name.lower() == "ogbn-arxiv":
@@ -792,7 +809,4 @@ class SnapPatents(InMemoryDataset):
             data = self.pre_transform(data)
 
         torch.save(self.collate([data]), self.processed_paths[0])
-
-
-
 
