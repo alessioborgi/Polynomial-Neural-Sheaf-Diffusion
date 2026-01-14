@@ -476,6 +476,13 @@ python exp/run.py --dataset synthetic_exp  [other flags...]
 
 ---
 
+## 9.5: Ablation Study: Dirichlet Energy Experiment
+First thing first, we need to build the results with: 
+```python visualizations/dirichlet.py collect  --device cuda:1```
+
+Then, we can plot them out:
+``````
+
 ## 10: Citing
 For citing the **Polynomial Sheaf Diffusion** paper:
 
