@@ -1,0 +1,86 @@
+method: grid
+
+metric:
+  name: R_mean
+  goal: maximize
+
+parameters:
+  # ---- datasets (City-Networks naming: "la") ----
+  dataset:
+    values: [paris, shanghai, la, london]
+
+  # ---- models: NSD + PolyNSD (3 variants each) ----
+  model:
+    values:
+      - DiagSheaf
+      - BundleSheaf
+      - GeneralSheaf
+      - DiagSheafPolynomial
+      - BundleSheafPolynomial
+      - GeneralSheafPolynomial
+
+  # ---- folds ----
+  fold:
+    values: [0,1,2,3,4,5,6,7,8,9]
+
+  base_seed:
+    values: [0]
+
+  # ---- train / early stopping ----
+  train:
+    values: [true]
+  epochs:
+    values: [300]
+  early_stopping:
+    values: [50]
+  stop_strategy:
+    values: [acc]
+
+  # ---- common hyperparams ----
+  lr:
+    values: [0.01]
+  weight_decay:
+    values: [0.0005]
+  dropout:
+    values: [0.3]
+  layers:
+    values: [6]
+  d:
+    values: [4]
+  hidden_channels:
+    values: [32]
+
+  normalised:
+    values: [true]
+  deg_normalised:
+    values: [false]
+  use_epsilons:
+    values: [true]
+
+  # ---- PolyNSD-only knobs (ignored by NSD models) ----
+  poly_layers_K:
+    values: [16]
+  polynomial_type:
+    values: [ChebyshevType1]
+  lambda_max_choice:
+    values: [analytic]
+
+  # ---- Influence probe knobs (paper-style defaults) ----
+  num_targets:
+    values: [10000]
+  target_split:
+    values: [all]
+  max_hops:
+    values: [16]
+
+  # ---- critical for paper comparability ----
+  probe_output:
+    values: [auto]   # try to use logits if model exposes them; else falls back
+
+command:
+  - ${env}
+  - python
+  - models/tests_and_experiments/city_networks_long_range/long_range_benchmark.py
+  - --wandb_agent
+  - --device
+  - cuda:0
