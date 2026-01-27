@@ -30,7 +30,7 @@ wandb --version || { echo "ERROR: wandb not available in this env"; exit 1; }
 wandb login
 echo "Launching W&B Agent..."
 # wandb agent adavit/ChebyshevT1SheafsDiagNSD_AmazonRatings/iuxhaxbj
-wandb agent adavit/ChebyshevT1SheafsDiag_AmazonRatings/s2xo2y9s
+# wandb agent adavit/ChebyshevT1SheafsDiag_AmazonRatings/s2xo2y9s
 
 # wandb agent adavit/ChebyshevT1SheafsDiagNSD_RomanEmpire/fjqmcltf
 # wandb agent adavit/ChebyshevT1SheafsDiag_RomanEmpire/4a4u8ldq
@@ -40,4 +40,7 @@ wandb agent adavit/ChebyshevT1SheafsDiag_AmazonRatings/s2xo2y9s
 
 # wandb agent adavit/ChebyshevT1SheafsDiagNSD_WikiCS/x1363pjf
 # wandb agent adavit/ChebyshevT1SheafsDiag_WikiCS/jqhns698
+
+wandb agent adavit/CityNetwork_Influence_RF/cya5773o
+
 echo "=== Job End: $(date) ==="
