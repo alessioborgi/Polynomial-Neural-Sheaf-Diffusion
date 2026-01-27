@@ -52,6 +52,7 @@ from models.disc_models import (
     DiscreteBundleSheafDiffusionPolynomial,
     DiscreteGeneralSheafDiffusionPolynomial,
 )
+from utils.heterophilic import get_dataset
 
 # --------------------------
 # Optional: PyG CityNetwork + total_influence (preferred)
@@ -142,6 +143,38 @@ def apply_transductive_split(data, split_seed: int, train_ratio: float = 0.10, v
     data.val_mask = val_mask
     data.test_mask = test_mask
     return data
+
+
+def _build_adj_list(edge_index: torch.Tensor, num_nodes: int) -> List[List[int]]:
+    edge = edge_index.detach().cpu().numpy()
+    src = edge[0]
+    dst = edge[1]
+    adj = [[] for _ in range(int(num_nodes))]
+    for u, v in zip(src, dst):
+        u_i = int(u)
+        v_i = int(v)
+        adj[u_i].append(v_i)
+        adj[v_i].append(u_i)
+    return adj
+
+
+def _bfs_dists(adj: List[List[int]], src: int, max_hops: int) -> np.ndarray:
+    n = len(adj)
+    dist = np.full(n, -1, dtype=np.int32)
+    dist[int(src)] = 0
+    q = [int(src)]
+    qi = 0
+    while qi < len(q):
+        u = q[qi]
+        qi += 1
+        du = dist[u]
+        if du >= max_hops:
+            continue
+        for v in adj[u]:
+            if dist[v] == -1:
+                dist[v] = du + 1
+                q.append(v)
+    return dist
 
 
 def num_classes_from_y(y: torch.Tensor) -> int:
@@ -339,13 +372,65 @@ def compute_total_influence_and_R(
         z0 = model(data.x)
     output_kind = "log_probs" if looks_like_log_probs(z0) else "logits"
 
+    extras: Dict[str, Any] = {"probe_retries": 0, "probe_vectorize_used": bool(cfg.vectorize), "probe_num_samples_used": int(cfg.num_samples)}
+
     if not HAS_TOTAL_INFLUENCE:
-        raise RuntimeError(
-            "torch_geometric.utils.total_influence not available. "
-            "Install PyG >= 2.7 (or pyg-nightly), or vendor City-Networks influence code."
+        # Fallback: compute influence via gradients per sampled target.
+        num_nodes = int(data.num_nodes)
+        num_samples = min(int(cfg.num_samples), num_nodes, 2000)
+        extras["probe_num_samples_used"] = int(num_samples)
+        extras["probe_vectorize_used"] = False
+        extras["probe_fallback"] = True
+
+        rng = np.random.default_rng(int(cfg.base_seed) + 1000 * int(cfg.split_seed))
+        targets = (
+            np.arange(num_nodes, dtype=np.int64)
+            if num_samples >= num_nodes
+            else rng.choice(num_nodes, size=num_samples, replace=False)
         )
 
-    extras: Dict[str, Any] = {"probe_retries": 0, "probe_vectorize_used": bool(cfg.vectorize), "probe_num_samples_used": int(cfg.num_samples)}
+        adj = _build_adj_list(data.edge_index, num_nodes)
+        x = data.x.detach()
+        x.requires_grad_(True)
+        z = model(x)
+
+        T_accum = np.zeros(H + 1, dtype=np.float64)
+        R_vals: List[float] = []
+
+        for idx, v in enumerate(targets.tolist()):
+            g = z[int(v)].sum()
+            grad_x = torch.autograd.grad(
+                g, x, retain_graph=(idx < len(targets) - 1), create_graph=False
+            )[0]
+            infl = grad_x.abs().sum(dim=1).detach().cpu().numpy()
+
+            dist = _bfs_dists(adj, int(v), H)
+            T_h = np.zeros(H + 1, dtype=np.float64)
+            for h in range(H + 1):
+                mask = (dist == h)
+                if mask.any():
+                    T_h[h] = float(infl[mask].sum())
+
+            denom = float(T_h.sum())
+            if denom > 0:
+                if bool(cfg.normalize_influence):
+                    T_h = T_h / denom
+                    Rv = float((hops * T_h).sum())
+                else:
+                    Rv = float((hops * T_h).sum() / denom)
+                R_vals.append(Rv)
+                T_accum += T_h
+
+        if len(R_vals) == 0:
+            avg = np.full(H + 1, np.nan, dtype=np.float64)
+            return hops, avg, float("nan"), output_kind, extras
+
+        if bool(cfg.average_influence):
+            avg = T_accum / float(len(R_vals))
+        else:
+            avg = T_accum
+        R_mean = float(np.mean(R_vals))
+        return hops, avg, R_mean, output_kind, extras
 
     # OOM-safe retry policy
     num_samples_try = int(cfg.num_samples)
@@ -391,13 +476,11 @@ def compute_total_influence_and_R(
 # One run
 # --------------------------
 def load_citynetwork(name: str, root: str):
-    if not HAS_PYG_CITY:
-        raise RuntimeError(
-            "CityNetwork dataset loader not found. Install PyG with CityNetwork support "
-            "or copy citynetworks.py into your repo."
-        )
-    ds = PyGCityNetwork(root=root, name=name)  # type: ignore
-    return ds[0]
+    if HAS_PYG_CITY:
+        ds = PyGCityNetwork(root=root, name=name)  # type: ignore
+        return ds[0]
+    dataset = get_dataset(name)
+    return dataset[0]
 
 
 def run_one(cfg: Config, wandb_module=None) -> Dict[str, Any]:
