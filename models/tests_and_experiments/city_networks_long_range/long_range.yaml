@@ -7,7 +7,7 @@ metric:
 parameters:
   # ---- datasets (City-Networks naming: "la") ----
   dataset:
-    values: [paris, shanghai, la, london]
+    values: [la, london]
 
   # ---- models: NSD + PolyNSD (3 variants each) ----
   model:
@@ -83,4 +83,4 @@ command:
   - models/tests_and_experiments/city_networks_long_range/long_range_benchmark.py
   - --wandb_agent
   - --device
-  - cuda:0
+  - cuda:1

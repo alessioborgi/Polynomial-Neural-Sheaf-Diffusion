@@ -476,6 +476,8 @@ def get_dataset(name: str):
     """
     data_root = osp.join(ROOT_DIR, "datasets")
     name_key = _normalize_name(name)
+    if name_key == "la":
+        name_key = "los_angeles"
 
     # --- WebKB ---
     if name_key in {"cornell", "texas", "wisconsin"}:
