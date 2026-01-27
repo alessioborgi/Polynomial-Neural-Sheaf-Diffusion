@@ -9,7 +9,7 @@ import os.path as osp
 import numpy as np
 import torch
 import torch_geometric.transforms as T
-from typing import Optional, Callable, List, Union
+from typing import Optional, Callable, List, Union, Dict, Any
 from torch_geometric.datasets import HeterophilousGraphDataset, WikiCS
 from torch_geometric.data import InMemoryDataset, download_url, Data
 from torch_geometric.utils import remove_self_loops
@@ -20,6 +20,19 @@ from utils.classic import Planetoid
 from definitions import ROOT_DIR
 
 SPLITS_DIR = osp.join(ROOT_DIR, "splits")
+CITYNETWORK_DATASETS = {"paris", "shanghai", "los_angeles", "london"}
+CITYNETWORK_FOLDER_ALIASES = {
+    "paris": ["paris"],
+    "shanghai": ["shanghai"],
+    "los_angeles": ["los_angeles", "los-angeles", "losangeles", "la"],
+    "london": ["london"],
+}
+# prefer higher-hop labels if multiple label tensors exist
+CITYNETWORK_LABEL_FILES = [
+    "10-chunk_32-hop_node_labels.pt",
+    "10-chunk_16-hop_node_labels.pt",
+    "node_labels.pt",
+]
 
 
 def _normalize_name(name: str) -> str:
@@ -146,6 +159,268 @@ def get_fixed_splits(data: Data, dataset_name: str, seed: int) -> Data:
     return data
 
 
+def _pick_first(keys, container):
+    for key in keys:
+        if key in container:
+            return key
+    return None
+
+
+def _to_tensor(val, dtype=None):
+    if val is None:
+        return None
+    if torch.is_tensor(val):
+        return val.clone().to(dtype=dtype) if dtype is not None else val.clone()
+    if isinstance(val, np.ndarray):
+        t = torch.from_numpy(val)
+        return t.to(dtype=dtype) if dtype is not None else t
+    return torch.tensor(val, dtype=dtype)
+
+
+def _edge_index_from_value(val):
+    if val is None:
+        return None
+    if torch.is_tensor(val):
+        ei = val.clone().long()
+    else:
+        arr = val
+        if isinstance(arr, np.ndarray):
+            pass
+        else:
+            arr = np.array(arr)
+        if arr.ndim == 2 and arr.shape[0] == 2:
+            ei = torch.tensor(arr, dtype=torch.long)
+        elif arr.ndim == 2 and arr.shape[1] == 2:
+            ei = torch.tensor(arr.T, dtype=torch.long)
+        elif arr.ndim == 2 and arr.shape[0] == arr.shape[1]:
+            row, col = np.nonzero(arr)
+            ei = torch.tensor(np.vstack([row, col]), dtype=torch.long)
+        else:
+            raise ValueError("Edge data must be [2, E], [E, 2], or adjacency matrix.")
+    if ei.dim() != 2 or ei.size(0) != 2:
+        raise ValueError("edge_index tensor must have shape [2, E].")
+    return ei
+
+
+def _data_from_city_payload(payload: Dict[str, Any]):
+    feat_key = _pick_first(["x", "feat", "feats", "features"], payload)
+    y_key = _pick_first(["y", "label", "labels", "targets"], payload)
+    edge_key = _pick_first(["edge_index", "edges", "edgeindex"], payload)
+    adj_key = _pick_first(["adj", "adjacency", "A", "graph"], payload)
+
+    if feat_key is None or y_key is None:
+        raise ValueError("CityNetwork payload must include node features and labels.")
+
+    x = _to_tensor(payload[feat_key], dtype=torch.float32)
+    y = _to_tensor(payload[y_key]).long().view(-1)
+
+    if edge_key is not None:
+        edge_index = _edge_index_from_value(payload[edge_key])
+    elif adj_key is not None:
+        edge_index = _edge_index_from_value(payload[adj_key])
+    else:
+        raise ValueError("CityNetwork payload must include edge_index or adjacency.")
+
+    data_kwargs = {"x": x, "y": y, "edge_index": edge_index}
+
+    for key, value in payload.items():
+        low = key.lower()
+        if key in {feat_key, y_key, edge_key, adj_key}:
+            continue
+        if "mask" in low:
+            data_kwargs[key] = _to_tensor(value, dtype=torch.bool)
+        elif isinstance(value, (list, tuple, np.ndarray)) or torch.is_tensor(value):
+            try:
+                data_kwargs[key] = _to_tensor(value)
+            except Exception:
+                pass
+
+    return Data(**data_kwargs)
+
+
+def _load_city_network_pt(path: str) -> Data:
+    obj = torch.load(path, map_location="cpu", weights_only=False)
+
+    if isinstance(obj, Data):
+        return obj
+
+    if isinstance(obj, (list, tuple)):
+        for item in obj:
+            if isinstance(item, Data):
+                return item
+            if isinstance(item, dict):
+                return _data_from_city_payload(item)
+
+    if isinstance(obj, dict):
+        return _data_from_city_payload(obj)
+
+    if hasattr(obj, "__len__"):
+        try:
+            first = obj[0]
+            if isinstance(first, Data):
+                return first
+            if isinstance(first, dict):
+                return _data_from_city_payload(first)
+        except Exception:
+            pass
+
+    raise TypeError(f"Unrecognized city dataset format in '{path}'.")
+
+
+def _load_city_network_npz(path: str) -> Data:
+    with np.load(path, allow_pickle=True) as npz_file:
+        payload = {k: npz_file[k] for k in npz_file.files}
+    return _data_from_city_payload(payload)
+
+
+def _city_dir_candidates(name_key: str):
+    aliases = CITYNETWORK_FOLDER_ALIASES.get(name_key, [])
+    # Always include the raw key as the final fallback.
+    if name_key not in aliases:
+        aliases = list(aliases) + [name_key]
+    return aliases
+
+
+def _load_city_network_dir(path: str) -> Data:
+    cache = {}
+
+    def _maybe_load(fname: str):
+        if fname in cache:
+            return cache[fname]
+        fpath = osp.join(path, fname)
+        if osp.exists(fpath):
+            cache[fname] = torch.load(fpath, map_location="cpu", weights_only=False)
+        else:
+            cache[fname] = None
+        return cache[fname]
+
+    # prefer augmented node features when present
+    x_aug = _maybe_load("node_features_augmented.pt")
+    x_base = _maybe_load("node_features.pt")
+    features = x_aug if x_aug is not None else x_base
+    if features is None:
+        raise FileNotFoundError(f"Missing node_features.pt in {path}")
+
+    label_tensor = None
+    label_file = None
+    for candidate in CITYNETWORK_LABEL_FILES:
+        tensor = _maybe_load(candidate)
+        if tensor is not None:
+            label_tensor = tensor
+            label_file = candidate
+            break
+    if label_tensor is None:
+        # Fall back to any file that contains "label".
+        for fname in sorted(os.listdir(path)):
+            if fname.endswith(".pt") and "label" in fname.lower():
+                tensor = _maybe_load(fname)
+                if tensor is not None:
+                    label_tensor = tensor
+                    label_file = fname
+                    break
+    if label_tensor is None:
+        raise FileNotFoundError(f"Missing node label tensor in {path}")
+
+    edge_index_tensor = _maybe_load("edge_indices.pt")
+    if edge_index_tensor is None:
+        raise FileNotFoundError(f"Missing edge_indices.pt in {path}")
+
+    payload = {
+        "features": features,
+        "targets": label_tensor,
+        "edge_index": edge_index_tensor,
+    }
+    data = _data_from_city_payload(payload)
+
+    # attach masks
+    mask_files = {
+        "train_mask.pt": "train_mask",
+        "valid_mask.pt": "val_mask",
+        "val_mask.pt": "val_mask",
+        "test_mask.pt": "test_mask",
+    }
+    for fname, attr in mask_files.items():
+        tensor = _maybe_load(fname)
+        if tensor is not None:
+            setattr(data, attr, _to_tensor(tensor, dtype=torch.bool).view(-1))
+
+    # attach alternate feature variants for convenience
+    if x_base is not None:
+        data.x_raw = _to_tensor(x_base, dtype=torch.float32)
+    if x_aug is not None:
+        data.x_augmented = _to_tensor(x_aug, dtype=torch.float32)
+
+    # attach edge attributes if provided
+    edge_attr = _maybe_load("edge_features.pt")
+    if edge_attr is not None:
+        data.edge_attr = _to_tensor(edge_attr, dtype=torch.float32)
+
+    # attach hop eccentricities if available
+    for hop in (16, 32):
+        tensor = _maybe_load(f"{hop}-hop_eccentricities.pt")
+        if tensor is not None:
+            setattr(data, f"eccentricity_{hop}", _to_tensor(tensor, dtype=torch.float32))
+
+    # store alternative label tensors if they exist so downstream code can switch if desired
+    for candidate in CITYNETWORK_LABEL_FILES:
+        if candidate == label_file:
+            continue
+        tensor = _maybe_load(candidate)
+        if tensor is not None:
+            suffix = candidate.replace("-", "_").replace(".", "_")
+            attr = f"labels_{suffix}"
+            setattr(data, attr, _to_tensor(tensor).long().view(-1))
+
+    return data
+
+
+def load_city_network_dataset(name: str):
+    name_key = _normalize_name(name)
+    if name_key not in CITYNETWORK_DATASETS:
+        raise ValueError(f"Unknown CityNetwork dataset '{name}'.")
+
+    city_root = osp.join(ROOT_DIR, "datasets", "city_networks")
+    os.makedirs(city_root, exist_ok=True)
+    candidates = [
+        osp.join(city_root, f"{name_key}.pt"),
+        osp.join(city_root, f"{name_key}.pth"),
+        osp.join(city_root, f"{name_key}.npz"),
+    ]
+    dir_candidates = [
+        osp.join(city_root, candidate) for candidate in _city_dir_candidates(name_key)
+    ]
+    data_path = next((path for path in candidates if osp.exists(path)), None)
+    dir_path = next((path for path in dir_candidates if osp.isdir(path)), None)
+
+    if data_path is None and dir_path is None:
+        expected = ", ".join(candidates + dir_candidates)
+        raise FileNotFoundError(
+            f"CityNetwork dataset '{name}' not found. "
+            f"Place a file named {name_key}.pt/.pth/.npz or a folder under {city_root}. "
+            f"Checked: {expected}"
+        )
+
+    if data_path is not None:
+        if data_path.endswith(".npz"):
+            data = _load_city_network_npz(data_path)
+        else:
+            data = _load_city_network_pt(data_path)
+    else:
+        data = _load_city_network_dir(dir_path)
+
+    if isinstance(data, list):
+        cleaned = []
+        for item in data:
+            if isinstance(item, Data):
+                cleaned.append(_make_undirected_clean(item))
+            else:
+                cleaned.append(_make_undirected_clean(_data_from_city_payload(item)))
+        return cleaned
+
+    data = _make_undirected_clean(data)
+    return [data]
+
+
 def get_synthetic_dataset(name, args):
     data_root = osp.join(ROOT_DIR, 'datasets')
     # Getting the Synthetic Dataset. 
@@ -248,6 +523,8 @@ def get_dataset(name: str):
         )
         # dataset.data already cleaned in process()
 
+    elif name_key in CITYNETWORK_DATASETS:
+        dataset = load_city_network_dataset(name_key)
 
     # --- Roman Empire (local files) ---
     elif name_key in {"roman_empire", "romanempire"}:
@@ -809,4 +1086,3 @@ class SnapPatents(InMemoryDataset):
             data = self.pre_transform(data)
 
         torch.save(self.collate([data]), self.processed_paths[0])
-
