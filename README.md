@@ -491,7 +491,11 @@ First thing first, we need to build the results with:
 In order to run the baseline model, we will need to run: 
 ```wandb sweep models/tests_and_experiments/baseline/chebgnn_sweep.yaml```
 
-## 12: Citing
+## 12: Long-Range Benchmark: City-Network
+In roder to run the benchmark CityNetwork, we will need to run: 
+```wandb sweep -p CityNetwork_Influence_RF models/tests_and_experiments/city_networks_long_range/long_range.yaml```
+
+## 13: Citing
 For citing the **Polynomial Sheaf Diffusion** paper:
 
 ```
