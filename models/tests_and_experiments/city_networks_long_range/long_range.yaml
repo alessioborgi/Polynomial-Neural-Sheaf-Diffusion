@@ -7,7 +7,7 @@ metric:
 parameters:
   # City-Networks naming (paper): paris, shanghai, la, london
   dataset:
-    values: [la, london]
+    values: [london]
 
   # NSD + PolyNSD
   model:
@@ -31,9 +31,9 @@ parameters:
   train:
     values: [true]
   epochs:
-    values: [300]
+    values: [500]
   early_stopping:
-    values: [50]
+    values: [200]
   stop_strategy:
     values: [acc]
 
@@ -84,4 +84,4 @@ command:
   - models/tests_and_experiments/city_networks_long_range/long_range_benchmark.py
   - --wandb_agent
   - --device
-  - cuda:1
+  - cuda:0
