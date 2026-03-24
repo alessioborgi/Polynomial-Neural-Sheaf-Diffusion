@@ -9,6 +9,7 @@ import torch.nn.functional as F
 import git
 import numpy as np
 import wandb
+from sklearn.metrics import roc_auc_score
 from tqdm import tqdm
 from torch_geometric.data import Data
 
@@ -39,6 +40,8 @@ from utils.resource_analysis import (
     maybe_profile_macs_torchprofile,
 )
 
+ROC_AUC_DATASETS = {"minesweeper", "tolokers", "questions"}
+
 
 # ----------------------------- helpers -----------------------------
 def aget(args, key, default=None):
@@ -57,6 +60,33 @@ def normalize_device(dev):
     return torch.device(str(dev))
 
 
+def normalized_dataset_name(name: str) -> str:
+    return str(name).lower().replace(" ", "_").replace("-", "_")
+
+
+def metric_name_for_dataset(dataset_name: str) -> str:
+    return "roc_auc" if normalized_dataset_name(dataset_name) in ROC_AUC_DATASETS else "acc"
+
+
+def metric_label(metric_name: str) -> str:
+    return "ROC AUC" if metric_name == "roc_auc" else "acc"
+
+
+def compute_metric_from_logits(logits: torch.Tensor, labels: torch.Tensor, mask: torch.Tensor, metric_name: str) -> float:
+    if metric_name != "roc_auc":
+        pred = logits[mask].max(1)[1]
+        return pred.eq(labels[mask]).sum().item() / mask.sum().item()
+
+    probs = logits[mask].exp().detach().cpu()
+    y_true = labels[mask].detach().cpu().numpy()
+    if np.unique(y_true).size < 2:
+        return 0.5
+    y_score = probs[:, 1].numpy() if probs.size(1) == 2 else probs.numpy()
+    if probs.size(1) == 2:
+        return float(roc_auc_score(y_true, y_score))
+    return float(roc_auc_score(y_true, y_score, multi_class="ovr", labels=np.arange(probs.size(1))))
+
+
 # ----------------------------- train / eval -----------------------------
 def train(model, optimizer, data):
     model.train()
@@ -72,10 +102,11 @@ def test(model, data):
     model.eval()
     with torch.no_grad():
         logits = model(data.x)
+        dataset_metric = metric_name_for_dataset(getattr(data, "dataset_name", ""))
         accs, losses, preds = [], [], []
         for _, mask in data("train_mask", "val_mask", "test_mask"):
             pred = logits[mask].max(1)[1]
-            acc = pred.eq(data.y[mask]).sum().item() / mask.sum().item()
+            acc = compute_metric_from_logits(logits, data.y, mask, dataset_metric)
             loss = F.nll_loss(logits[mask], data.y[mask])
             preds.append(pred.detach().cpu())
             accs.append(acc)
@@ -96,7 +127,10 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
     """
     data = dataset[0]
     data = get_fixed_splits(data, aget(args, "dataset"), fold)
+    data.dataset_name = aget(args, "dataset")
     data = data.to(aget(args, "device"))
+    primary_metric = metric_name_for_dataset(aget(args, "dataset"))
+    primary_label = metric_label(primary_metric)
 
     model = model_cls(data.edge_index, args).to(aget(args, "device"))
 
@@ -132,10 +166,13 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
         if fold == 0:
             wandb.log({
                 f"fold{fold}_train_acc": float(train_acc),
+                f"fold{fold}_train_{primary_metric}": float(train_acc),
                 f"fold{fold}_train_loss": float(train_loss),
                 f"fold{fold}_val_acc": float(val_acc),
+                f"fold{fold}_val_{primary_metric}": float(val_acc),
                 f"fold{fold}_val_loss": float(val_loss),
                 f"fold{fold}_tmp_test_acc": float(tmp_test_acc),
+                f"fold{fold}_tmp_test_{primary_metric}": float(tmp_test_acc),
                 f"fold{fold}_tmp_test_loss": float(tmp_test_loss),
             }, step=epoch)
 
@@ -153,8 +190,8 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
             break
 
     print(f"Fold {fold} | Epochs: {epoch} | Best epoch: {best_epoch}")
-    print(f"Test acc: {test_acc:.4f}")
-    print(f"Best val acc: {best_val_acc:.4f}")
+    print(f"Test {primary_label}: {test_acc:.4f}")
+    print(f"Best val {primary_label}: {best_val_acc:.4f}")
 
     # Debugging for discrete models (same spirit as your old script)
     if "ODE" not in str(aget(args, "model", "")):
@@ -176,6 +213,8 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
     wandb.log({
         "best_test_acc": float(test_acc),
         "best_val_acc": float(best_val_acc),
+        f"best_test_{primary_metric}": float(test_acc),
+        f"best_val_{primary_metric}": float(best_val_acc),
         "best_epoch": int(best_epoch),
     })
 
@@ -198,9 +237,12 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
     # data
     data = dataset[0]
     data = get_fixed_splits(data, aget(args, "dataset"), fold)
+    data.dataset_name = aget(args, "dataset")
 
     device = normalize_device(aget(args, "device", "cpu"))
     data = data.to(device)
+    primary_metric = metric_name_for_dataset(aget(args, "dataset"))
+    primary_label = metric_label(primary_metric)
 
     max_epochs = int(aget(args, "epochs", 0))
     fold_step_base = int(fold) * int(max_epochs)
@@ -301,10 +343,13 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
                     "fold": int(fold),
                     "epoch": int(epoch),
                     f"fold{fold}_train_acc": float(train_acc),
+                    f"fold{fold}_train_{primary_metric}": float(train_acc),
                     f"fold{fold}_train_loss": float(train_loss),
                     f"fold{fold}_val_acc": float(val_acc),
+                    f"fold{fold}_val_{primary_metric}": float(val_acc),
                     f"fold{fold}_val_loss": float(val_loss),
                     f"fold{fold}_tmp_test_acc": float(tmp_test_acc),
+                    f"fold{fold}_tmp_test_{primary_metric}": float(tmp_test_acc),
                     f"fold{fold}_tmp_test_loss": float(tmp_test_loss),
                 })
 
@@ -348,13 +393,15 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
             if bad_counter >= early_stopping:
                 break
 
-        print(f"Fold {fold} | Best epoch: {best_epoch} | Best val acc: {best_val_acc:.4f} | Test acc: {test_acc:.4f}")
+        print(f"Fold {fold} | Best epoch: {best_epoch} | Best val {primary_label}: {best_val_acc:.4f} | Test {primary_label}: {test_acc:.4f}")
 
         fold_summary: Dict[str, Any] = {
             "fold": int(fold),
             "fold_seed": int(fseed),
             f"fold{fold}_best_test_acc": float(test_acc),
             f"fold{fold}_best_val_acc": float(best_val_acc),
+            f"fold{fold}_best_test_{primary_metric}": float(test_acc),
+            f"fold{fold}_best_val_{primary_metric}": float(best_val_acc),
             f"fold{fold}_best_epoch": int(best_epoch),
             "deterministic_enabled": bool(deterministic),
             "strict_determinism_enabled": bool(strict),
@@ -445,6 +492,7 @@ if __name__ == "__main__":
     except Exception:
         args.output_dim = torch.unique(dataset[0].y).shape[0]
     args.device = torch.device(f"cuda:{args.cuda}" if torch.cuda.is_available() else "cpu")
+    args.primary_metric = metric_name_for_dataset(args.dataset)
 
     assert args.normalised or args.deg_normalised
     if args.sheaf_decay is None:
@@ -518,6 +566,12 @@ if __name__ == "__main__":
     test_acc_std = np.sqrt(np.var(results, axis=0)[0]) * 100
 
     wandb_results = {"test_acc": float(test_acc_mean), "val_acc": float(val_acc_mean), "test_acc_std": float(test_acc_std)}
+    if args.primary_metric == "roc_auc":
+        wandb_results.update({
+            "test_roc_auc": float(test_acc_mean),
+            "val_roc_auc": float(val_acc_mean),
+            "test_roc_auc_std": float(test_acc_std),
+        })
     wandb.log(wandb_results)
 
     # In resource mode, also log cross-fold FLOPs/time aggregates (extra keys)
@@ -553,8 +607,7 @@ if __name__ == "__main__":
 
     model_name = args.model if args.evectors == 0 else f"{args.model}+LP{args.evectors}"
     print(f"{model_name} on {args.dataset} | SHA: {sha}")
-    print(f"Test acc: {test_acc_mean:.4f} +/- {test_acc_std:.4f} | Val acc: {val_acc_mean:.4f}")
-
-
+    metric_text = metric_label(args.primary_metric)
+    print(f"Test {metric_text}: {test_acc_mean:.4f} +/- {test_acc_std:.4f} | Val {metric_text}: {val_acc_mean:.4f}")
 
 

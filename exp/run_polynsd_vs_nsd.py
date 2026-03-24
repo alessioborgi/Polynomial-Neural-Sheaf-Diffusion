@@ -14,6 +14,7 @@ import torch.nn.functional as F
 import git
 import numpy as np
 import wandb
+from sklearn.metrics import roc_auc_score
 from tqdm import tqdm
 import torch_geometric
 from torch_geometric.data import Data
@@ -35,6 +36,8 @@ from models.disc_models import (
     EquivariantDiscreteDiagSheafDiffusionChebyshev
 )
 from utils.heterophilic import get_dataset, get_synthetic_dataset, get_fixed_splits
+
+ROC_AUC_DATASETS = {"minesweeper", "tolokers", "questions"}
 
 
 # ----------------------------- utilities -----------------------------
@@ -62,6 +65,33 @@ def _aget(args, key, default=None):
         return args[key]
     except Exception:
         return getattr(args, key, default)
+
+
+def _normalize_dataset_name(name: str) -> str:
+    return str(name).lower().replace(" ", "_").replace("-", "_")
+
+
+def _metric_name_for_dataset(dataset_name: str) -> str:
+    return "roc_auc" if _normalize_dataset_name(dataset_name) in ROC_AUC_DATASETS else "acc"
+
+
+def _metric_label(metric_name: str) -> str:
+    return "ROC AUC" if metric_name == "roc_auc" else "acc"
+
+
+def _compute_metric_from_logits(logits: torch.Tensor, labels: torch.Tensor, mask: torch.Tensor, metric_name: str) -> float:
+    if metric_name != "roc_auc":
+        pred = logits[mask].argmax(dim=1)
+        return pred.eq(labels[mask]).sum().item() / int(mask.sum().item())
+
+    probs = logits[mask].exp().detach().cpu()
+    y_true = labels[mask].detach().cpu().numpy()
+    if np.unique(y_true).size < 2:
+        return 0.5
+    y_score = probs[:, 1].numpy() if probs.size(1) == 2 else probs.numpy()
+    if probs.size(1) == 2:
+        return float(roc_auc_score(y_true, y_score))
+    return float(roc_auc_score(y_true, y_score, multi_class="ovr", labels=np.arange(probs.size(1))))
 
 
 def _is_cheby_model(args) -> bool:
@@ -121,10 +151,10 @@ def train_one_epoch(model, optimizer, data):
 def evaluate(model, data):
     model.eval()
     logits = model(data.x)
+    metric_name = _metric_name_for_dataset(getattr(data, "dataset_name", ""))
     accs, losses = [], []
     for _, mask in data('train_mask', 'val_mask', 'test_mask'):
-        pred = logits[mask].argmax(dim=1)
-        acc = pred.eq(data.y[mask]).sum().item() / int(mask.sum().item())
+        acc = _compute_metric_from_logits(logits, data.y, mask, metric_name)
         loss = F.nll_loss(logits[mask], data.y[mask])
         accs.append(acc)
         losses.append(loss.detach().cpu())
@@ -157,8 +187,11 @@ def run_exp(args, dataset, model_cls, fold: int):
     # ---- data / split / device
     data = dataset[0]
     data = get_fixed_splits(data, _aget(args, 'dataset'), fold)
+    data.dataset_name = _aget(args, 'dataset')
     device = _aget(args, 'device')
     data = data.to(device)
+    primary_metric = _metric_name_for_dataset(_aget(args, 'dataset'))
+    primary_label = _metric_label(primary_metric)
 
     # ---- build model (optionally with sheaf init)
     if model_cls == DiscreteJointSheafDiffusionParams:
@@ -249,6 +282,9 @@ def run_exp(args, dataset, model_cls, fold: int):
                     f'fold{fold}/train_acc': train_acc,
                     f'fold{fold}/val_acc': val_acc,
                     f'fold{fold}/test_acc_snap': tmp_test_acc,
+                    f'fold{fold}/train_{primary_metric}': train_acc,
+                    f'fold{fold}/val_{primary_metric}': val_acc,
+                    f'fold{fold}/test_{primary_metric}_snap': tmp_test_acc,
                     f'fold{fold}/train_loss': float(train_loss),
                     f'fold{fold}/val_loss': float(val_loss),
                     f'fold{fold}/test_loss_snap': float(tmp_test_loss),
@@ -272,7 +308,7 @@ def run_exp(args, dataset, model_cls, fold: int):
 
     # ---- post-run prints & debugging
     print(f"Fold {fold} | Epochs: {epoch} | Best epoch: {best_epoch}")
-    print(f"Test acc: {test_acc:.4f} | Best val acc: {best_val_acc:.4f}")
+    print(f"Test {primary_label}: {test_acc:.4f} | Best val {primary_label}: {best_val_acc:.4f}")
 
     if "ODE" not in str(_aget(args, 'model', '')):
         # Laplacian stats
@@ -305,7 +341,13 @@ def run_exp(args, dataset, model_cls, fold: int):
 
     # ---- final W&B logs
     try:
-        wandb.log({'best_test_acc': test_acc, 'best_val_acc': best_val_acc, 'best_epoch': best_epoch})
+        wandb.log({
+            'best_test_acc': test_acc,
+            'best_val_acc': best_val_acc,
+            f'best_test_{primary_metric}': test_acc,
+            f'best_val_{primary_metric}': best_val_acc,
+            'best_epoch': best_epoch,
+        })
     except Exception as e:
         print(f"[warn] wandb.log (final) failed: {e}")
 
@@ -384,6 +426,7 @@ if __name__ == '__main__':
     except Exception:
         args.output_dim = torch.unique(dataset[0].y).shape[0]
     args.device = torch.device(f'cuda:{args.cuda}' if torch.cuda.is_available() else 'cpu')
+    args.primary_metric = _metric_name_for_dataset(args.dataset)
     assert args.normalised or args.deg_normalised
     if args.sheaf_decay is None:
         args.sheaf_decay = args.weight_decay
@@ -412,10 +455,13 @@ if __name__ == '__main__':
     test_acc_mean, val_acc_mean = np.mean(results, axis=0) * 100
     test_acc_std = np.sqrt(np.var(results, axis=0)[0]) * 100
     wandb_results = {'test_acc': test_acc_mean, 'val_acc': val_acc_mean, 'test_acc_std': test_acc_std}
+    if args.primary_metric == "roc_auc":
+        wandb_results.update({'test_roc_auc': test_acc_mean, 'val_roc_auc': val_acc_mean, 'test_roc_auc_std': test_acc_std})
     wandb.log(wandb_results)
     wandb.finish()
 
     # ---- finale
     model_name = args.model if args.evectors == 0 else f"{args.model}+LP{args.evectors}"
     print(f'{model_name} on {args.dataset} | SHA: {sha}')
-    print(f'Test acc: {test_acc_mean:.4f} +/- {test_acc_std:.4f} | Val acc: {val_acc_mean:.4f}')
+    metric_label = _metric_label(args.primary_metric)
+    print(f'Test {metric_label}: {test_acc_mean:.4f} +/- {test_acc_std:.4f} | Val {metric_label}: {val_acc_mean:.4f}')

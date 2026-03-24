@@ -468,6 +468,9 @@ In the following, we present a **Hyperparameter Full Reference**:
 ## 9: Datasets
 
 - Common heterophily datasets (e.g., **Texas**) are prepared by the scripts under `exp/scripts/`.
+- The PyG heterophilous benchmarks currently supported here include `roman_empire`, `amazon-ratings`, `minesweeper`, `tolokers`, and `questions`.
+- Matching sweep configs live under `exp/scripts/sweeps/` as `<dataset>_sweep.yaml`.
+- For `minesweeper`, `tolokers`, and `questions`, sweep selection and reported final results use ROC AUC (`val_roc_auc` / `test_roc_auc`) rather than accuracy.
 - To generate synthetic data:
 
 ```bash
@@ -528,8 +531,6 @@ See `LICENSE` for details.
 ## ACKNOWLEDGEMENTS
 
 Thanks to Leo-Minh Kustermann for his help in cleaning the code!
-
-
 
 
 

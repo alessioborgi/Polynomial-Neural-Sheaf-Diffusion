@@ -33,6 +33,17 @@ CITYNETWORK_LABEL_FILES = [
     "10-chunk_16-hop_node_labels.pt",
     "node_labels.pt",
 ]
+HETEROPHILOUS_PYG_DATASETS = {
+    "roman_empire": "roman_empire",
+    "romanempire": "roman_empire",
+    "amazon_ratings": "amazon-ratings",
+    "amazonratings": "amazon-ratings",
+    "amazon_rating": "amazon-ratings",
+    "amazonrating": "amazon-ratings",
+    "minesweeper": "minesweeper",
+    "tolokers": "tolokers",
+    "questions": "questions",
+}
 
 
 def _normalize_name(name: str) -> str:
@@ -528,26 +539,14 @@ def get_dataset(name: str):
     elif name_key in CITYNETWORK_DATASETS:
         dataset = load_city_network_dataset(name_key)
 
-    # --- Roman Empire (local files) ---
-    elif name_key in {"roman_empire", "romanempire"}:
+    elif name_key in HETEROPHILOUS_PYG_DATASETS:
         dataset = HeterophilousGraphDataset(
             root=osp.join(data_root, "heterophilous"),
-            name="roman_empire",
-            transform=T.NormalizeFeatures(),
-        )
-        dataset.data = _make_undirected_clean(dataset.data)  # if your laplacian assumes undirected
-
-    elif name_key in {
-        "amazon_ratings", "amazonratings", "amazon-ratings",
-        "amazon_rating", "amazonrating"
-    }:
-        dataset = HeterophilousGraphDataset(
-            root=osp.join(data_root, "heterophilous"),
-            name="amazon-ratings",               # NOTE: PyG canonical name
+            name=HETEROPHILOUS_PYG_DATASETS[name_key],
             transform=T.NormalizeFeatures(),
         )
         dataset.data = _make_undirected_clean(dataset.data)
-        
+
     else:
         raise ValueError(f"dataset {name} not supported in dataloader")
 
