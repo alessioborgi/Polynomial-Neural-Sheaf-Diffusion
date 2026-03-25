@@ -20,11 +20,19 @@ from utils.classic import Planetoid
 from definitions import ROOT_DIR
 
 SPLITS_DIR = osp.join(ROOT_DIR, "splits")
-CITYNETWORK_DATASETS = {"paris", "shanghai", "los_angeles", "london"}
+CITYNETWORK_DATASET_ALIASES = {
+    "paris": "paris",
+    "shanghai": "shanghai",
+    "london": "london",
+    "la": "la",
+    "los_angeles": "la",
+    "losangeles": "la",
+}
+CITYNETWORK_DATASETS = set(CITYNETWORK_DATASET_ALIASES)
 CITYNETWORK_FOLDER_ALIASES = {
     "paris": ["paris"],
     "shanghai": ["shanghai"],
-    "los_angeles": ["los_angeles", "los-angeles", "losangeles", "la"],
+    "la": ["la", "los_angeles", "los-angeles", "losangeles"],
     "london": ["london"],
 }
 # prefer higher-hop labels if multiple label tensors exist
@@ -76,6 +84,33 @@ def _apply_idx_split_as_masks(data: Data, split_idx: dict) -> Data:
     return data
 
 
+def _apply_random_split_as_masks(data: Data, seed: int, train_ratio: float, val_ratio: float) -> Data:
+    n = int(data.num_nodes)
+    rng = np.random.default_rng(int(seed))
+    perm = rng.permutation(n)
+
+    n_train = int(round(train_ratio * n))
+    n_val = int(round(val_ratio * n))
+    n_train = max(1, min(n_train, n - 2))
+    n_val = max(1, min(n_val, n - n_train - 1))
+
+    train_idx = perm[:n_train]
+    val_idx = perm[n_train:n_train + n_val]
+    test_idx = perm[n_train + n_val:]
+
+    train_mask = torch.zeros(n, dtype=torch.bool)
+    val_mask = torch.zeros(n, dtype=torch.bool)
+    test_mask = torch.zeros(n, dtype=torch.bool)
+    train_mask[train_idx] = True
+    val_mask[val_idx] = True
+    test_mask[test_idx] = True
+
+    data.train_mask = train_mask
+    data.val_mask = val_mask
+    data.test_mask = test_mask
+    return data
+
+
 def get_fixed_splits(data: Data, dataset_name: str, seed: int) -> Data:
     """
     Robust split loader:
@@ -86,6 +121,9 @@ def get_fixed_splits(data: Data, dataset_name: str, seed: int) -> Data:
        If missing, create a random split and save it.
     """
     dataset_key = _normalize_name(dataset_name)
+
+    if dataset_key in CITYNETWORK_DATASETS:
+        return _apply_random_split_as_masks(data, seed=seed, train_ratio=0.10, val_ratio=0.10)
 
     # (1) Built-in k-fold masks on the Data object
     if hasattr(data, "train_mask") and data.train_mask is not None:
@@ -389,16 +427,34 @@ def load_city_network_dataset(name: str):
     name_key = _normalize_name(name)
     if name_key not in CITYNETWORK_DATASETS:
         raise ValueError(f"Unknown CityNetwork dataset '{name}'.")
+    canonical_name = CITYNETWORK_DATASET_ALIASES[name_key]
+
+    try:
+        from torch_geometric.datasets import CityNetwork as PyGCityNetwork
+
+        dataset = PyGCityNetwork(
+            root=osp.join(ROOT_DIR, "datasets", "city_networks_pyg"),
+            name=canonical_name,
+            augmented=True,
+            transform=T.NormalizeFeatures(),
+        )
+        dataset.data = _make_undirected_clean(dataset.data)
+        return dataset
+    except Exception:
+        pass
 
     city_root = osp.join(ROOT_DIR, "datasets", "city_networks")
     os.makedirs(city_root, exist_ok=True)
     candidates = [
+        osp.join(city_root, f"{canonical_name}.pt"),
+        osp.join(city_root, f"{canonical_name}.pth"),
+        osp.join(city_root, f"{canonical_name}.npz"),
         osp.join(city_root, f"{name_key}.pt"),
         osp.join(city_root, f"{name_key}.pth"),
         osp.join(city_root, f"{name_key}.npz"),
     ]
     dir_candidates = [
-        osp.join(city_root, candidate) for candidate in _city_dir_candidates(name_key)
+        osp.join(city_root, candidate) for candidate in _city_dir_candidates(canonical_name)
     ]
     data_path = next((path for path in candidates if osp.exists(path)), None)
     dir_path = next((path for path in dir_candidates if osp.isdir(path)), None)
@@ -407,7 +463,7 @@ def load_city_network_dataset(name: str):
         expected = ", ".join(candidates + dir_candidates)
         raise FileNotFoundError(
             f"CityNetwork dataset '{name}' not found. "
-            f"Place a file named {name_key}.pt/.pth/.npz or a folder under {city_root}. "
+            f"Place a file named {canonical_name}.pt/.pth/.npz or a folder under {city_root}. "
             f"Checked: {expected}"
         )
 
@@ -487,8 +543,6 @@ def get_dataset(name: str):
     """
     data_root = osp.join(ROOT_DIR, "datasets")
     name_key = _normalize_name(name)
-    if name_key == "la":
-        name_key = "los_angeles"
 
     # --- WebKB ---
     if name_key in {"cornell", "texas", "wisconsin"}:
