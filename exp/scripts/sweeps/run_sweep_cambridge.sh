@@ -14,6 +14,8 @@ echo "=== Job Start: $(date) ==="
 echo "Node: $(hostname)"
 echo "GPU: $(nvidia-smi --query-gpu=name --format=csv,noheader 2>/dev/null || echo N/A)"
 
+module purge
+module load rhel8/default-amp
 REPO_DIR=/home/ab3352/Polynomial-Neural-Sheaf-Diffusion
 mkdir -p "$REPO_DIR/logs"
 cd "$REPO_DIR" || exit 1
