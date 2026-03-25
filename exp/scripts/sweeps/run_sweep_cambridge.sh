@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH -J PolySheaf_Sweep
+#SBATCH -J PolySheaf_Rebuttal
 #SBATCH --account=LIO-SL3-GPU
 #SBATCH -p ampere
 #SBATCH --gres=gpu:1
@@ -25,7 +25,7 @@ conda activate poly-nsd-mac || { echo "ERROR: cannot activate env poly-nsd-mac";
 
 echo "Python: $(which python)"
 echo "Wandb:  $(which wandb || echo NOT_FOUND)"
-wandb --version || { echo "ERROR: wandb not available in this env"; exit 1; }
+#wandb --version || { echo "ERROR: wandb not available in this env"; exit 1; }
 
 wandb login
 echo "Launching W&B Agent..."
@@ -41,6 +41,17 @@ echo "Launching W&B Agent..."
 # wandb agent adavit/ChebyshevT1SheafsDiagNSD_WikiCS/x1363pjf
 # wandb agent adavit/ChebyshevT1SheafsDiag_WikiCS/jqhns698
 
-wandb agent adavit/CityNetwork_Influence_RF/cya5773o
+# wandb agent adavit/CityNetwork_Influence_RF/cya5773o
+
+
+################### REBUTTAL ###############################
+wandb agent sheaf_hypergraphs/PolySD_Tolokers/d1u1sbji
+# wandb agent sheaf_hypergraphs/PolySD_Questions/mj8qpi8k
+# wandb agent sheaf_hypergraphs/PolySD_Minesweeper/4y6iceph
+
+# wandb agent sheaf_hypergraphs/PolySD_Paris/sp3573k9
+# wandb agent sheaf_hypergraphs/PolySD_Shanghai/rm3bhf0t
+# wandb agent sheaf_hypergraphs/PolySD_LA/v120mwbt
+# wandb agent sheaf_hypergraphs/PolySD_London/ok3wmqyd
 
 echo "=== Job End: $(date) ==="
