@@ -10,7 +10,8 @@ parameters:
   dataset:
     value: tolokers
   model:
-    values: [DiagSheaf, DiagSheafPolynomial]
+    distribution: categorical
+    values: [ChebNet, ChebNetV2, BerNet, PolySpecGNN]
 
   polynomial_type:
     value: ChebyshevType1

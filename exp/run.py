@@ -703,11 +703,11 @@ if __name__ == "__main__":
         model_cls = BernNet
     elif args.model == "PolySpecGNN":
         model_cls = PolySpecGNN
-    elif args.model == "DiagSheafPolynomial":
+    elif args.model in ("DiagSheafPolynomial", "PolyDiagSheaf"):
         model_cls = DiscreteDiagSheafDiffusionPolynomial
-    elif args.model == "BundleSheafPolynomial":
+    elif args.model in ("BundleSheafPolynomial", "PolyBundleSheaf"):
         model_cls = DiscreteBundleSheafDiffusionPolynomial
-    elif args.model == "GeneralSheafPolynomial":
+    elif args.model in ("GeneralSheafPolynomial", "PolyGeneralSheaf"):
         model_cls = DiscreteGeneralSheafDiffusionPolynomial
     else:
         raise ValueError(f"Unknown model {args.model}")

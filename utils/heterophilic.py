@@ -59,6 +59,12 @@ FILTERED_WIKIPEDIA_DATASETS = {
     "squirrel_filtered": "squirrel_filtered",
     "squirrelfiltered": "squirrel_filtered",
 }
+RANDOM_622_DATASET_BASES = {
+    "texas_622": "texas",
+    "wisconsin_622": "wisconsin",
+    "film_622": "film",
+    "cornell_622": "cornell",
+}
 
 
 @dataclass
@@ -132,6 +138,10 @@ def _normalize_name(name: str) -> str:
     return name.lower().replace(" ", "_").replace("-", "_")
 
 
+def _random_622_base_name(name: str) -> Optional[str]:
+    return RANDOM_622_DATASET_BASES.get(_normalize_name(name))
+
+
 def _make_undirected_clean(data: Data) -> Data:
     edge_index, _ = remove_self_loops(data.edge_index)
     edge_index = to_undirected(edge_index)
@@ -195,12 +205,13 @@ def get_fixed_splits(data: Data, dataset_name: str, seed: int) -> Data:
        If missing, create a random split and save it.
     """
     dataset_key = _normalize_name(dataset_name)
+    force_repo_random_split = dataset_key in RANDOM_622_DATASET_BASES
 
     if dataset_key in CITYNETWORK_DATASETS:
         return _apply_random_split_as_masks(data, seed=seed, train_ratio=0.10, val_ratio=0.10)
 
     # (1) Built-in k-fold masks on the Data object
-    if hasattr(data, "train_mask") and data.train_mask is not None:
+    if not force_repo_random_split and hasattr(data, "train_mask") and data.train_mask is not None:
         if torch.is_tensor(data.train_mask) and data.train_mask.dim() == 2:
             # Masks can be [num_nodes, K] or [K, num_nodes] depending on dataset.
             if data.train_mask.size(0) == data.num_nodes:
@@ -618,6 +629,9 @@ def get_dataset(name: str):
     """
     data_root = osp.join(ROOT_DIR, "datasets")
     name_key = _normalize_name(name)
+    alias_base_name = _random_622_base_name(name_key)
+    if alias_base_name is not None:
+        name_key = alias_base_name
 
     # --- WebKB ---
     if name_key in {"cornell", "texas", "wisconsin"}:

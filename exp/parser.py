@@ -71,6 +71,7 @@ def get_parser():
         'ChebNet', 'ChebNetII', 'ChebNetV2', 'BerNet', 'BernNet', 'PolySpecGNN',
         # Discrete polynomial
         'DiagSheafPolynomial', 'BundleSheafPolynomial', 'GeneralSheafPolynomial',
+        'PolyDiagSheaf', 'PolyBundleSheaf', 'PolyGeneralSheaf',
         # ODE variants
         'DiagSheafODE', 'BundleSheafODE', 'GeneralSheafODE',
         # ODE polynomial

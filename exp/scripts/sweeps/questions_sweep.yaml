@@ -10,7 +10,7 @@ parameters:
   dataset:
     value: questions
   model:
-    values: [DiagSheaf, DiagSheafPolynomial]
+    values: [ChebNet, ChebNetV2, BerNet, PolySpecGNN]
 
   polynomial_type:
     value: ChebyshevType1
