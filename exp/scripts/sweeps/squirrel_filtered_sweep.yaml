@@ -10,21 +10,16 @@ parameters:
   dataset:
     value: squirrel_filtered
   model:
-    value: GeneralSheafPolynomial
+    distribution: categorical
+    values: [DiagSheaf, DiagSheafPolynomial]
 
   polynomial_type:
-    value: Jacobi
+    value: ChebyshevType1
   lambda_max_choice:
     value: analytic
   poly_layers_K:
     distribution: categorical
     values: [2, 3, 4, 5, 8, 12, 16]
-  jacobi_alpha:
-    distribution: categorical
-    values: [-0.5, 0.0, 0.5, 1.0]
-  jacobi_beta:
-    distribution: categorical
-    values: [-0.5, 0.0, 0.5, 1.0]
 
   d:
     distribution: categorical
