@@ -53,6 +53,12 @@ HETEROPHILOUS_PYG_DATASETS = {
     "tolokers": "tolokers",
     "questions": "questions",
 }
+FILTERED_WIKIPEDIA_DATASETS = {
+    "chameleon_filtered": "chameleon_filtered",
+    "chameleonfiltered": "chameleon_filtered",
+    "squirrel_filtered": "squirrel_filtered",
+    "squirrelfiltered": "squirrel_filtered",
+}
 
 
 @dataclass
@@ -621,6 +627,14 @@ def get_dataset(name: str):
     elif name_key in {"chameleon", "squirrel"}:
         dataset = WikipediaNetwork(root=data_root, name=name_key, transform=T.NormalizeFeatures())
 
+    # --- Filtered WikipediaNetwork datasets from yandex-research/heterophilous-graphs ---
+    elif name_key in FILTERED_WIKIPEDIA_DATASETS:
+        dataset = FilteredWikipediaNetwork(
+            root=osp.join(data_root, "filtered_wikipedia_network"),
+            name=FILTERED_WIKIPEDIA_DATASETS[name_key],
+            transform=T.NormalizeFeatures(),
+        )
+
     # --- Actor / Film (aliases) ---
     elif name_key in {"film", "actor"}:
         # Your Actor class is actually the "film" dataset
@@ -854,6 +868,71 @@ class WikipediaNetwork(InMemoryDataset):
         edge_index, _ = coalesce(edge_index, None, x.size(0), x.size(0))
 
         data = Data(x=x, edge_index=edge_index, y=y)
+
+        if self.pre_transform is not None:
+            data = self.pre_transform(data)
+
+        torch.save(self.collate([data]), self.processed_paths[0])
+
+
+class FilteredWikipediaNetwork(InMemoryDataset):
+    r"""
+    Filtered Chameleon/Squirrel benchmarks released by
+    yandex-research/heterophilous-graphs as `.npz` bundles with fixed splits.
+    """
+
+    url = "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/main/data"
+
+    def __init__(self, root: str, name: str,
+                 transform: Optional[Callable] = None,
+                 pre_transform: Optional[Callable] = None):
+        self.name = name.lower()
+        assert self.name in ["chameleon_filtered", "squirrel_filtered"]
+        super().__init__(root, transform, pre_transform)
+        self.data, self.slices = torch.load(self.processed_paths[0], weights_only=False)
+
+    @property
+    def raw_dir(self) -> str:
+        return osp.join(self.root, self.name, "raw")
+
+    @property
+    def processed_dir(self) -> str:
+        return osp.join(self.root, self.name, "processed")
+
+    @property
+    def raw_file_names(self) -> List[str]:
+        return [f"{self.name}.npz"]
+
+    @property
+    def processed_file_names(self) -> str:
+        return "data.pt"
+
+    def download(self):
+        download_url(f"{self.url}/{self.name}.npz", self.raw_dir)
+
+    def process(self):
+        raw = np.load(self.raw_paths[0])
+
+        x = torch.tensor(raw["node_features"], dtype=torch.float)
+        y = torch.tensor(raw["node_labels"], dtype=torch.long)
+
+        edge_index = torch.tensor(raw["edges"], dtype=torch.long).t().contiguous()
+        edge_index, _ = remove_self_loops(edge_index)
+        edge_index = to_undirected(edge_index)
+        edge_index, _ = coalesce(edge_index, None, x.size(0), x.size(0))
+
+        train_mask = torch.tensor(raw["train_masks"], dtype=torch.bool).t().contiguous()
+        val_mask = torch.tensor(raw["val_masks"], dtype=torch.bool).t().contiguous()
+        test_mask = torch.tensor(raw["test_masks"], dtype=torch.bool).t().contiguous()
+
+        data = Data(
+            x=x,
+            edge_index=edge_index,
+            y=y,
+            train_mask=train_mask,
+            val_mask=val_mask,
+            test_mask=test_mask,
+        )
 
         if self.pre_transform is not None:
             data = self.pre_transform(data)

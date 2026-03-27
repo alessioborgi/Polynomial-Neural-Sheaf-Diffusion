@@ -47,12 +47,12 @@ echo "Launching W&B Agent..."
 
 
 ################### REBUTTAL ###############################
-wandb agent sheaf_hypergraphs/PolySD_Tolokers/d1u1sbji
+# wandb agent sheaf_hypergraphs/PolySD_Tolokers/d1u1sbji
 # wandb agent sheaf_hypergraphs/PolySD_Questions/mj8qpi8k
 # wandb agent sheaf_hypergraphs/PolySD_Minesweeper/4y6iceph
 
 # wandb agent sheaf_hypergraphs/PolySD_Paris/sp3573k9
-# wandb agent sheaf_hypergraphs/PolySD_Shanghai/rm3bhf0t
+wandb agent sheaf_hypergraphs/PolySD_Shanghai/rm3bhf0t
 # wandb agent sheaf_hypergraphs/PolySD_LA/v120mwbt
 # wandb agent sheaf_hypergraphs/PolySD_London/ok3wmqyd
 

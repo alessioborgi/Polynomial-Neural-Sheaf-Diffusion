@@ -10,15 +10,14 @@ parameters:
   dataset:
     value: tolokers
   model:
-    value: DiagSheafPolynomial
+    values: [DiagSheaf, DiagSheafPolynomial]
 
   polynomial_type:
     value: ChebyshevType1
   lambda_max_choice:
     value: analytic
   poly_layers_K:
-    distribution: categorical
-    values: [2, 3, 4, 5, 8, 12, 16]
+    value: 3
 
   d:
     distribution: categorical
@@ -51,7 +50,7 @@ parameters:
     values: [1, 0]
 
   lr:
-    value: 0.01
+    value: 0.0005
   left_weights:
     value: True
   right_weights:
