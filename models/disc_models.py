@@ -2,12 +2,14 @@
 # SPDX-License-Identifier: Apache-2.0
 
 from operator import pos
+import math
 import torch
 import torch.nn.functional as F
 import torch_sparse
 import warnings
 from typing import Optional
 from torch import nn
+from torch_geometric.data import Data
 from models.sheaf_base import SheafDiffusion
 from models.polynomial_sheaf_base import PolynomialSheafDiffusion
 from models import laplacian_builders as lb
@@ -88,7 +90,8 @@ class DiscreteDiagSheafDiffusion(SheafDiffusion):
             self.lin12 = nn.Linear(self.hidden_dim, self.hidden_dim)
         self.lin2 = nn.Linear(self.hidden_dim, self.output_dim)                 # Final laayer mapping per-node features back to class logits. 
 
-    def forward(self, x):
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
 
         # 1) Initial embedding + dropout + activation
         if self.use_embedding:
@@ -160,8 +163,11 @@ class DiscreteDiagSheafDiffusion(SheafDiffusion):
 
         # 4) Reshape back to Nxhidden_dim and apply final linear layer + log_softmax.
         x = x.reshape(self.graph_size, -1)
+        if return_node_embeddings:
+            return (x, maps) if return_maps else x
         x = self.lin2(x)
-        return x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, maps) if return_maps else node_output
 
 
 
@@ -270,8 +276,9 @@ class DiscreteBundleSheafDiffusion(SheafDiffusion):
         for weight_learner in self.weight_learners:
             weight_learner.update_edge_index(edge_index)
 
-    def forward(self, x):
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
         ''' Forward pass of the Discrete Bundle Sheaf Diffusion model.'''
+        x, _ = self._prepare_graph_input(data)
         # 1) Initial embedding + dropout + activation.
         if self.use_embedding:
             x = F.dropout(x, p=self.input_dropout, training=self.training)
@@ -322,8 +329,11 @@ class DiscreteBundleSheafDiffusion(SheafDiffusion):
             x = x0
 
         x = x.reshape(self.graph_size, -1)
+        if return_node_embeddings:
+            return (x, maps) if return_maps else x
         x = self.lin2(x)
-        return x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, maps) if return_maps else node_output
 
 
 class DiscreteGeneralSheafDiffusion(SheafDiffusion):
@@ -399,8 +409,9 @@ class DiscreteGeneralSheafDiffusion(SheafDiffusion):
 
         return x
 
-    def forward(self, x):
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
         ''' Forward pass of the Discrete General Sheaf Diffusion model.'''
+        x, _ = self._prepare_graph_input(data)
         # 1) Initial embedding + dropout + activation.
         if self.use_embedding:
             x = F.dropout(x, p=self.input_dropout, training=self.training)
@@ -449,8 +460,11 @@ class DiscreteGeneralSheafDiffusion(SheafDiffusion):
         assert torch.all(torch.isfinite(x))
         # 4) Reshape back to (N, hidden_dim) and apply final linear layer + log_softmax.
         x = x.reshape(self.graph_size, -1)
+        if return_node_embeddings:
+            return (x, maps) if return_maps else x
         x = self.lin2(x)
-        return x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, maps) if return_maps else node_output
 
 
 
@@ -579,7 +593,8 @@ class DiscreteDiagSheafDiffusionPolynomial(PolynomialSheafDiffusion):
         # ---- High-Pass Skip for contrasting Oversmoothing Bias ----
         self.hp_alpha = nn.Parameter(torch.tensor(0.0))
 
-    def forward(self, x):
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
         # 1) Embedding + Dropout + Act.
         if self.use_embedding:
             x = F.dropout(x, p=self.input_dropout, training=self.training)
@@ -628,8 +643,11 @@ class DiscreteDiagSheafDiffusionPolynomial(PolynomialSheafDiffusion):
 
         # 6) Projection to output.
         x = x.reshape(self.graph_size, -1)
+        if return_node_embeddings:
+            return (x, maps) if return_maps else x
         x = self.lin2(x)
-        return x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, maps) if return_maps else node_output
 
 
 
@@ -770,7 +788,8 @@ class DiscreteBundleSheafDiffusionPolynomial(PolynomialSheafDiffusion):
             raise RuntimeError(f"Expected {P_skew} params/edge for '{self.orth_trans}', got {maps.size(1)}")
 
 
-    def forward(self, x):
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
         # Embedding.
         if self.use_embedding:
             x = F.dropout(x, p=self.input_dropout, training=self.training)
@@ -827,8 +846,11 @@ class DiscreteBundleSheafDiffusionPolynomial(PolynomialSheafDiffusion):
             x = x0
 
         x = x.reshape(self.graph_size, -1)
+        if return_node_embeddings:
+            return (x, maps) if return_maps else x
         x = self.lin2(x)
-        return x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, maps) if return_maps else node_output
 
 
 
@@ -952,7 +974,8 @@ class DiscreteGeneralSheafDiffusionPolynomial(PolynomialSheafDiffusion):
             x = right(x)
         return x
 
-    def forward(self, x):
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
         # Embedding
         if self.use_embedding:
             x = F.dropout(x, p=self.input_dropout, training=self.training)
@@ -998,5 +1021,250 @@ class DiscreteGeneralSheafDiffusionPolynomial(PolynomialSheafDiffusion):
             x = x0
 
         x = x.reshape(self.graph_size, -1)
+        if return_node_embeddings:
+            return (x, maps) if return_maps else x
         x = self.lin2(x)
-        return x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, maps) if return_maps else node_output
+
+
+class _NodeSpectralBaseline(nn.Module):
+    """Shared node-level baseline wrapper for non-sheaf spectral models."""
+
+    def __init__(self, edge_index, args):
+        super().__init__()
+        self.edge_index = edge_index
+        self.graph_size = int(args["graph_size"])
+        self.device = args["device"]
+        self.input_dim = int(args["input_dim"])
+        self.hidden_channels = int(args["hidden_channels"])
+        self.output_dim = int(args["output_dim"])
+        self.layers = int(args["layers"])
+        self.input_dropout = float(args.get("input_dropout", 0.0))
+        self.dropout = float(args.get("dropout", 0.0))
+        self.K = int(args.get("poly_layers_K", args.get("chebyshev_layers_K", 3)))
+
+    def update_graph(self, edge_index, graph_size):
+        self.edge_index = edge_index
+        self.graph_size = int(graph_size)
+
+    def _prepare_graph_input(self, data_or_x):
+        if isinstance(data_or_x, Data):
+            self.update_graph(data_or_x.edge_index, data_or_x.num_nodes)
+            return data_or_x.x, data_or_x
+        return data_or_x, None
+
+    def grouped_parameters(self):
+        return [], list(self.parameters())
+
+    def _normalized_propagation(self, x):
+        row, col = self.edge_index
+        num_nodes = x.size(0)
+        deg = torch.bincount(row, minlength=num_nodes).to(x.dtype)
+        deg_inv_sqrt = deg.clamp(min=1.0).pow(-0.5)
+        weight = deg_inv_sqrt[row] * deg_inv_sqrt[col]
+        return torch_sparse.spmm(self.edge_index, weight, num_nodes, num_nodes, x)
+
+
+class _ChebNetBlock(_NodeSpectralBaseline):
+    """Simple Chebyshev polynomial GNN block stack."""
+
+    def __init__(self, edge_index, args, *, stable_coeffs: bool = False):
+        super().__init__(edge_index, args)
+        self.stable_coeffs = stable_coeffs
+        channels = [self.input_dim] + [self.hidden_channels] * max(self.layers - 1, 0) + [self.output_dim]
+        self.projections = nn.ModuleList([
+            nn.Linear(channels[i], channels[i + 1], bias=False) for i in range(self.layers)
+        ])
+        self.cheb_coeffs = nn.ParameterList([
+            nn.Parameter(torch.zeros(self.K + 1)) for _ in range(self.layers)
+        ])
+        self.biases = nn.ParameterList([
+            nn.Parameter(torch.zeros(channels[i + 1])) for i in range(self.layers)
+        ])
+
+    def _combine_terms(self, terms, layer):
+        coeffs = self.cheb_coeffs[layer]
+        if self.stable_coeffs:
+            coeffs = torch.softmax(coeffs, dim=0)
+        return sum(coeffs[k] * terms[k] for k in range(len(terms)))
+
+    def _chebyshev_terms(self, x_proj):
+        terms = [x_proj]
+        if self.K == 0:
+            return terms
+        t1 = -self._normalized_propagation(x_proj)
+        terms.append(t1)
+        for _ in range(1, self.K):
+            terms.append(2.0 * (-self._normalized_propagation(terms[-1])) - terms[-2])
+        return terms
+
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
+        x = F.dropout(x, p=self.input_dropout, training=self.training)
+
+        for layer, proj in enumerate(self.projections):
+            x_proj = proj(x)
+            terms = self._chebyshev_terms(x_proj)
+            x = self._combine_terms(terms, layer) + self.biases[layer]
+            if layer < self.layers - 1:
+                x = F.relu(x)
+                x = F.dropout(x, p=self.dropout, training=self.training)
+
+        if return_node_embeddings:
+            return (x, None) if return_maps else x
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, None) if return_maps else node_output
+
+
+class _BernsteinBlock(_NodeSpectralBaseline):
+    """Simple Bernstein polynomial GNN baseline."""
+
+    def __init__(self, edge_index, args):
+        super().__init__(edge_index, args)
+        channels = [self.input_dim] + [self.hidden_channels] * max(self.layers - 1, 0) + [self.output_dim]
+        self.projections = nn.ModuleList([
+            nn.Linear(channels[i], channels[i + 1], bias=False) for i in range(self.layers)
+        ])
+        self.bern_coeffs = nn.ParameterList([
+            nn.Parameter(torch.zeros(self.K + 1)) for _ in range(self.layers)
+        ])
+        self.biases = nn.ParameterList([
+            nn.Parameter(torch.zeros(channels[i + 1])) for i in range(self.layers)
+        ])
+
+    def _bernstein_filter(self, x_proj, layer):
+        propagated = [x_proj]
+        for _ in range(self.K):
+            propagated.append(self._normalized_propagation(propagated[-1]))
+
+        coeffs = torch.softmax(self.bern_coeffs[layer], dim=0)
+        out = torch.zeros_like(x_proj)
+        identity_residual = x_proj
+        for k in range(self.K + 1):
+            basis = propagated[k]
+            for _ in range(self.K - k):
+                basis = basis + (identity_residual - self._normalized_propagation(basis))
+            scale = math.comb(self.K, k)
+            out = out + (scale * coeffs[k] / (2 ** self.K)) * basis
+        return out
+
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
+        x = F.dropout(x, p=self.input_dropout, training=self.training)
+
+        for layer, proj in enumerate(self.projections):
+            x_proj = proj(x)
+            x = self._bernstein_filter(x_proj, layer) + self.biases[layer]
+            if layer < self.layers - 1:
+                x = F.relu(x)
+                x = F.dropout(x, p=self.dropout, training=self.training)
+
+        if return_node_embeddings:
+            return (x, None) if return_maps else x
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, None) if return_maps else node_output
+
+
+class _PolySpectralConv(nn.Module):
+    def __init__(self, in_channels, out_channels, K, convex_mixture=True, use_gate=True, highpass=True):
+        super().__init__()
+        self.K = int(K)
+        self.convex_mixture = bool(convex_mixture)
+        self.use_gate = bool(use_gate)
+        self.highpass = bool(highpass)
+
+        self.lin_in = nn.Linear(in_channels, out_channels, bias=False)
+        self.theta = nn.Parameter(torch.zeros(self.K + 1))
+        self.lin_out = nn.Linear(out_channels, out_channels, bias=True)
+
+        if self.use_gate:
+            self.gate = nn.Linear(2 * out_channels, out_channels)
+        if self.highpass:
+            self.hp = nn.Parameter(torch.tensor(0.0))
+
+    def forward(self, x, propagate_fn, lambda_max=2.0):
+        h0 = self.lin_in(x)
+        a = (2.0 / lambda_max) - 1.0
+        b = 2.0 / lambda_max
+
+        def ltilde_mv(v):
+            return a * v - b * propagate_fn(v)
+
+        outs = [h0]
+        if self.K >= 1:
+            outs.append(ltilde_mv(h0))
+        for _ in range(1, self.K):
+            outs.append(2.0 * ltilde_mv(outs[-1]) - outs[-2])
+
+        stack = torch.stack(outs, dim=0)
+        w = torch.softmax(self.theta, dim=0) if self.convex_mixture else self.theta
+        h = (w.view(-1, 1, 1) * stack).sum(dim=0)
+
+        if self.highpass:
+            l0 = h0 - propagate_fn(h0)
+            h = h + torch.tanh(self.hp) * l0
+
+        h = self.lin_out(h)
+        if self.use_gate:
+            gate = torch.sigmoid(self.gate(torch.cat([h, h0], dim=-1)))
+            h = gate * h + (1.0 - gate) * h0
+        return h
+
+
+class PolySpecGNN(_NodeSpectralBaseline):
+    """Port of the existing PolySpectralGNN baseline into the main training path."""
+
+    def __init__(self, edge_index, args):
+        super().__init__(edge_index, args)
+        self.convex_mixture = True
+        self.use_gate = True
+        self.highpass = True
+
+        self.convs = nn.ModuleList()
+        self.convs.append(
+            _PolySpectralConv(
+                self.input_dim, self.hidden_channels, self.K,
+                convex_mixture=self.convex_mixture,
+                use_gate=self.use_gate,
+                highpass=self.highpass,
+            )
+        )
+        for _ in range(self.layers - 1):
+            self.convs.append(
+                _PolySpectralConv(
+                    self.hidden_channels, self.hidden_channels, self.K,
+                    convex_mixture=self.convex_mixture,
+                    use_gate=self.use_gate,
+                    highpass=self.highpass,
+                )
+            )
+        self.classifier = nn.Linear(self.hidden_channels, self.output_dim)
+
+    def forward(self, data, return_node_embeddings: bool = False, return_maps: bool = False):
+        x, _ = self._prepare_graph_input(data)
+        x = F.dropout(x, p=self.input_dropout, training=self.training)
+        for conv in self.convs:
+            x = conv(x, self._normalized_propagation)
+            x = F.relu(x)
+            x = F.dropout(x, p=self.dropout, training=self.training)
+        embeddings = x
+        x = self.classifier(x)
+        if return_node_embeddings:
+            return (embeddings, None) if return_maps else embeddings
+        node_output = x if getattr(self, "task", None) == "regression" else F.log_softmax(x, dim=1)
+        return (node_output, None) if return_maps else node_output
+
+
+class ChebNet(_ChebNetBlock):
+    def __init__(self, edge_index, args):
+        super().__init__(edge_index, args, stable_coeffs=False)
+
+
+class ChebNetV2(_ChebNetBlock):
+    def __init__(self, edge_index, args):
+        super().__init__(edge_index, args, stable_coeffs=True)
+
+
+class BernNet(_BernsteinBlock):
+    pass

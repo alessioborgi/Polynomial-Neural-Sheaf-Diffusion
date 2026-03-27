@@ -67,6 +67,8 @@ def get_parser():
     parser.add_argument('--model', type=str, choices=[
         # Discrete baseline
         'DiagSheaf', 'BundleSheaf', 'GeneralSheaf',
+        # Spectral baseline models
+        'ChebNet', 'ChebNetII', 'ChebNetV2', 'BerNet', 'BernNet', 'PolySpecGNN',
         # Discrete polynomial
         'DiagSheafPolynomial', 'BundleSheafPolynomial', 'GeneralSheafPolynomial',
         # ODE variants
@@ -77,6 +79,19 @@ def get_parser():
     parser.add_argument('--entity', type=str, default=None)
     parser.add_argument('--evectors', type=int, default=0,
                         help="Number of Laplacian PE eigenvectors to use.")
+    parser.add_argument('--pooling', type=str,
+                        choices=['mean', 'max', 'add', 'attention', 'late_token'],
+                        default='mean')
+    parser.add_argument('--batch_size', type=int, default=16)
+    parser.add_argument('--eval_batch_size', type=int, default=32)
+    parser.add_argument('--num_workers', type=int, default=0)
+    parser.add_argument('--graph_task_type', type=str,
+                        choices=['auto', 'binary', 'multiclass', 'multilabel', 'regression'],
+                        default='auto')
+    parser.add_argument('--transport_eps_whiten', type=float, default=1e-4)
+    parser.add_argument('--transport_eps_eigh', type=float, default=1e-6)
+    parser.add_argument('--transport_proper_rot', type=str2bool, default=True)
+    parser.add_argument('--transport_hidden_dim', type=int, default=None)
 
     # ---------- Polynomial filter args (generalized) ----------
     parser.add_argument("--lambda_max_choice", choices=["analytic", "iterative"], default="analytic",

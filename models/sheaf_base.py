@@ -1,5 +1,6 @@
 import torch
 from torch import nn
+from torch_geometric.data import Data
 
 
 class SheafDiffusion(nn.Module):
@@ -95,10 +96,26 @@ class SheafDiffusion(nn.Module):
         Update the edge_index (graph connectivity).
         If a Laplacian builder exists, refresh it too.
         """
-        assert edge_index.max() <= self.graph_size, "edge_index contains a node id >= graph_size"
+        if edge_index.numel():
+            assert edge_index.max() < self.graph_size, "edge_index contains a node id >= graph_size"
         self.edge_index = edge_index
         if self.laplacian_builder is not None:
             self.laplacian_builder = self.laplacian_builder.create_with_new_edge_index(edge_index)
+
+    def update_graph(self, edge_index, graph_size):
+        """Refresh graph-dependent cached state for inductive / mini-batched inputs."""
+        self.graph_size = int(graph_size)
+        self.update_edge_index(edge_index)
+
+    def _prepare_graph_input(self, data_or_x):
+        """
+        Accept either a raw feature tensor or a full PyG Data/Batch object.
+        For batched inductive graphs we refresh edge_index and graph_size on the fly.
+        """
+        if isinstance(data_or_x, Data):
+            self.update_graph(data_or_x.edge_index, data_or_x.num_nodes)
+            return data_or_x.x, data_or_x
+        return data_or_x, None
 
     def grouped_parameters(self):
         """

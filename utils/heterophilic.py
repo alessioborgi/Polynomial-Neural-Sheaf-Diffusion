@@ -9,6 +9,7 @@ import os.path as osp
 import numpy as np
 import torch
 import torch_geometric.transforms as T
+from dataclasses import dataclass
 from typing import Optional, Callable, List, Union, Dict, Any
 from torch_geometric.datasets import HeterophilousGraphDataset, WikiCS
 from torch_geometric.data import InMemoryDataset, download_url, Data
@@ -52,6 +53,73 @@ HETEROPHILOUS_PYG_DATASETS = {
     "tolokers": "tolokers",
     "questions": "questions",
 }
+
+
+@dataclass
+class GraphDatasetBundle:
+    train: Any
+    val: Any
+    test: Any
+    name: str
+    task_level: str
+    task_type: str
+    eval_metric: str
+    num_features: int
+    out_channels: int
+
+
+def _cast_graph_features_to_float(data: Data) -> Data:
+    data.x = data.x.float()
+    if getattr(data, "edge_attr", None) is not None and torch.is_tensor(data.edge_attr):
+        data.edge_attr = data.edge_attr.float()
+    return data
+
+
+def _infer_graph_out_channels(sample: Data) -> int:
+    y = sample.y
+    if y.dim() == 0:
+        return int(y.item()) + 1
+    if y.dim() == 1:
+        return int(y.numel())
+    return int(y.size(-1))
+
+
+def load_lrgb_graph_dataset(name_key: str, data_root: str) -> GraphDatasetBundle:
+    try:
+        from torch_geometric.datasets import LRGBDataset
+    except ImportError as exc:
+        raise ImportError(
+            "torch_geometric.datasets.LRGBDataset is required for LRGB graph datasets."
+        ) from exc
+
+    if name_key in {"peptides_func", "peptidesfunc", "peptides-func"}:
+        dataset_name = "Peptides-func"
+        task_type = "multilabel"
+        eval_metric = "average_precision"
+    elif name_key in {"peptides_struct", "peptidesstruct", "peptides-struct"}:
+        dataset_name = "Peptides-struct"
+        task_type = "regression"
+        eval_metric = "mae"
+    else:
+        raise ValueError(f"Unsupported LRGB graph dataset '{name_key}'.")
+
+    root = osp.join(data_root, "lrgb")
+    train_ds = LRGBDataset(root=root, name=dataset_name, split="train", transform=_cast_graph_features_to_float)
+    val_ds = LRGBDataset(root=root, name=dataset_name, split="val", transform=_cast_graph_features_to_float)
+    test_ds = LRGBDataset(root=root, name=dataset_name, split="test", transform=_cast_graph_features_to_float)
+    sample = train_ds[0]
+
+    return GraphDatasetBundle(
+        train=train_ds,
+        val=val_ds,
+        test=test_ds,
+        name=dataset_name,
+        task_level="graph",
+        task_type=task_type,
+        eval_metric=eval_metric,
+        num_features=int(sample.x.size(-1)),
+        out_channels=_infer_graph_out_channels(sample),
+    )
 
 
 def _normalize_name(name: str) -> str:
@@ -539,7 +607,8 @@ def get_dataset(name: str):
     """
     Returns either:
     - a PyG InMemoryDataset-like object (so dataset[0] is Data), OR
-    - a list [Data] (for your special cases)
+    - a list [Data] (for your special cases), OR
+    - a GraphDatasetBundle for graph-level LRGB tasks.
     """
     data_root = osp.join(ROOT_DIR, "datasets")
     name_key = _normalize_name(name)
@@ -600,6 +669,10 @@ def get_dataset(name: str):
             transform=T.NormalizeFeatures(),
         )
         dataset.data = _make_undirected_clean(dataset.data)
+
+    elif name_key in {"peptides_func", "peptidesfunc", "peptides-func",
+                      "peptides_struct", "peptidesstruct", "peptides-struct"}:
+        dataset = load_lrgb_graph_dataset(name_key, data_root)
 
     else:
         raise ValueError(f"dataset {name} not supported in dataloader")

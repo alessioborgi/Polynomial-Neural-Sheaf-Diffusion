@@ -5,13 +5,15 @@ import time
 from typing import List, Dict, Any, Tuple, Optional
 
 import torch
+import torch.nn as nn
 import torch.nn.functional as F
 import git
 import numpy as np
 import wandb
-from sklearn.metrics import roc_auc_score
+from sklearn.metrics import average_precision_score, roc_auc_score
 from tqdm import tqdm
 from torch_geometric.data import Data
+from torch_geometric.loader import DataLoader
 
 # This is required here by wandb sweeps.
 sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
@@ -24,9 +26,11 @@ from models.cont_models import (
 )
 from models.disc_models import (
     DiscreteDiagSheafDiffusion, DiscreteBundleSheafDiffusion, DiscreteGeneralSheafDiffusion,
-    DiscreteDiagSheafDiffusionPolynomial, DiscreteBundleSheafDiffusionPolynomial, DiscreteGeneralSheafDiffusionPolynomial
+    DiscreteDiagSheafDiffusionPolynomial, DiscreteBundleSheafDiffusionPolynomial, DiscreteGeneralSheafDiffusionPolynomial,
+    ChebNet, ChebNetV2, BernNet, PolySpecGNN
 )
-from utils.heterophilic import get_dataset, get_synthetic_dataset, get_fixed_splits
+from graph_classification.classifier import SheafGraphClassifier
+from utils.heterophilic import GraphDatasetBundle, get_dataset, get_synthetic_dataset, get_fixed_splits
 
 # reproducibility utilities (we will use them ONLY in resource_analysis mode)
 from utils.reproducibility import set_reproducible, fold_seed, truthy
@@ -69,7 +73,13 @@ def metric_name_for_dataset(dataset_name: str) -> str:
 
 
 def metric_label(metric_name: str) -> str:
-    return "ROC AUC" if metric_name == "roc_auc" else "acc"
+    if metric_name == "roc_auc":
+        return "ROC AUC"
+    if metric_name == "average_precision":
+        return "AP"
+    if metric_name == "mae":
+        return "MAE"
+    return "acc"
 
 
 def compute_metric_from_logits(logits: torch.Tensor, labels: torch.Tensor, mask: torch.Tensor, metric_name: str) -> float:
@@ -85,6 +95,126 @@ def compute_metric_from_logits(logits: torch.Tensor, labels: torch.Tensor, mask:
     if probs.size(1) == 2:
         return float(roc_auc_score(y_true, y_score))
     return float(roc_auc_score(y_true, y_score, multi_class="ovr", labels=np.arange(probs.size(1))))
+
+
+GRAPH_CLASSIFICATION_MODELS = {
+    DiscreteDiagSheafDiffusion,
+    DiscreteBundleSheafDiffusion,
+    DiscreteGeneralSheafDiffusion,
+    DiscreteDiagSheafDiffusionPolynomial,
+    DiscreteBundleSheafDiffusionPolynomial,
+    DiscreteGeneralSheafDiffusionPolynomial,
+}
+
+
+def is_graph_task_dataset(dataset) -> bool:
+    return isinstance(dataset, GraphDatasetBundle) or getattr(dataset, "task_level", None) == "graph"
+
+
+def graph_model_task_type(args, dataset: GraphDatasetBundle) -> str:
+    requested = str(aget(args, "graph_task_type", "auto"))
+    return dataset.task_type if requested == "auto" else requested
+
+
+def build_graph_classifier(args, dataset: GraphDatasetBundle, model_cls, device: torch.device):
+    if model_cls not in GRAPH_CLASSIFICATION_MODELS:
+        raise ValueError("Graph classification currently supports the discrete sheaf models and their polynomial variants.")
+
+    encoder = model_cls(dataset.train[0].edge_index, args).to(device)
+    encoder.task = "graph_classification"
+    return SheafGraphClassifier(
+        model=encoder,
+        out_channels=dataset.out_channels,
+        pooling=aget(args, "pooling", "mean"),
+        transport_eps_whiten=float(aget(args, "transport_eps_whiten", 1e-4)),
+        transport_eps_eigh=float(aget(args, "transport_eps_eigh", 1e-6)),
+        transport_proper_rot=bool(aget(args, "transport_proper_rot", True)),
+        transport_hidden_dim=aget(args, "transport_hidden_dim", None),
+    ).to(device)
+
+
+def graph_loss(task_type: str, logits: torch.Tensor, y: torch.Tensor):
+    if task_type == "binary":
+        return F.binary_cross_entropy_with_logits(logits.view(-1), y.float().view(-1))
+    if task_type == "multilabel":
+        return F.binary_cross_entropy_with_logits(logits, y.float())
+    if task_type == "regression":
+        return F.l1_loss(logits, y.float())
+    return F.cross_entropy(logits, y.view(-1).long())
+
+
+def graph_predictions(task_type: str, logits: torch.Tensor) -> torch.Tensor:
+    if task_type in {"binary", "multilabel"}:
+        return torch.sigmoid(logits)
+    if task_type == "regression":
+        return logits
+    return torch.softmax(logits, dim=-1)
+
+
+def average_precision_multilabel(y_true: np.ndarray, y_score: np.ndarray) -> float:
+    ap_scores = []
+    for idx in range(y_true.shape[1]):
+        labels = y_true[:, idx]
+        if np.unique(labels).size < 2:
+            continue
+        ap_scores.append(average_precision_score(labels, y_score[:, idx]))
+    return float(np.mean(ap_scores)) if ap_scores else 0.0
+
+
+def evaluate_graph_loader(model, loader, task_type: str, metric_name: str, device: torch.device):
+    model.eval()
+    total_loss = 0.0
+    total_graphs = 0
+    all_y, all_pred = [], []
+
+    with torch.no_grad():
+        for batch in loader:
+            batch = batch.to(device)
+            logits, _ = model(batch)
+            y = batch.y
+            if task_type in {"binary", "multiclass"} and y.dim() > 1:
+                y = y.view(-1)
+            loss = graph_loss(task_type, logits, y)
+            probs = graph_predictions(task_type, logits)
+
+            total_loss += float(loss.item()) * int(batch.num_graphs)
+            total_graphs += int(batch.num_graphs)
+            all_y.append(y.detach().cpu())
+            all_pred.append(probs.detach().cpu())
+
+    y_true = torch.cat(all_y, dim=0)
+    y_pred = torch.cat(all_pred, dim=0)
+
+    if metric_name == "average_precision":
+        metric = average_precision_multilabel(y_true.numpy(), y_pred.numpy())
+    elif metric_name == "mae":
+        metric = float(torch.mean(torch.abs(y_pred - y_true.float())).item())
+    elif task_type == "binary":
+        metric = float(((y_pred.view(-1) >= 0.5).long() == y_true.view(-1).long()).float().mean().item())
+    else:
+        metric = float((y_pred.argmax(dim=-1) == y_true.view(-1).long()).float().mean().item())
+
+    avg_loss = total_loss / max(total_graphs, 1)
+    return avg_loss, metric
+
+
+def train_graph_epoch(model, optimizer, loader, task_type: str, device: torch.device):
+    model.train()
+    total_loss = 0.0
+    total_graphs = 0
+    for batch in loader:
+        batch = batch.to(device)
+        optimizer.zero_grad()
+        logits, _ = model(batch)
+        y = batch.y
+        if task_type in {"binary", "multiclass"} and y.dim() > 1:
+            y = y.view(-1)
+        loss = graph_loss(task_type, logits, y)
+        loss.backward()
+        optimizer.step()
+        total_loss += float(loss.item()) * int(batch.num_graphs)
+        total_graphs += int(batch.num_graphs)
+    return total_loss / max(total_graphs, 1)
 
 
 # ----------------------------- train / eval -----------------------------
@@ -438,6 +568,106 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
                 pass
 
 
+def run_exp_graph(args, dataset: GraphDatasetBundle, model_cls, fold: int) -> Tuple[float, float, bool]:
+    device = normalize_device(aget(args, "device", "cpu"))
+    task_type = graph_model_task_type(args, dataset)
+    metric_name = getattr(dataset, "eval_metric", "acc")
+    metric_higher_is_better = metric_name != "mae"
+
+    run_seed = int(aget(args, "seed", 0)) + int(fold)
+    torch.manual_seed(run_seed)
+    np.random.seed(run_seed)
+    random.seed(run_seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(run_seed)
+        torch.cuda.manual_seed_all(run_seed)
+
+    train_loader = DataLoader(
+        dataset.train,
+        batch_size=int(aget(args, "batch_size", 16)),
+        shuffle=True,
+        num_workers=int(aget(args, "num_workers", 0)),
+    )
+    val_loader = DataLoader(
+        dataset.val,
+        batch_size=int(aget(args, "eval_batch_size", aget(args, "batch_size", 16))),
+        shuffle=False,
+        num_workers=int(aget(args, "num_workers", 0)),
+    )
+    test_loader = DataLoader(
+        dataset.test,
+        batch_size=int(aget(args, "eval_batch_size", aget(args, "batch_size", 16))),
+        shuffle=False,
+        num_workers=int(aget(args, "num_workers", 0)),
+    )
+
+    model = build_graph_classifier(args, dataset, model_cls, device)
+    sheaf_learner_params, other_params = model.grouped_parameters()
+    optimizer = torch.optim.Adam([
+        {
+            "params": sheaf_learner_params,
+            "weight_decay": aget(args, "sheaf_decay"),
+            "lr": aget(args, "maps_lr") if aget(args, "maps_lr") is not None else aget(args, "lr"),
+        },
+        {
+            "params": other_params,
+            "weight_decay": aget(args, "weight_decay"),
+            "lr": aget(args, "lr"),
+        }
+    ])
+
+    best_val_metric = -float("inf") if metric_higher_is_better else float("inf")
+    best_test_metric = -float("inf") if metric_higher_is_better else float("inf")
+    best_val_loss = float("inf")
+    best_epoch = 0
+    bad_counter = 0
+
+    epochs = int(aget(args, "epochs", 200))
+    early_stopping = int(aget(args, "early_stopping", 50))
+    stop_strategy = str(aget(args, "stop_strategy", "acc")).lower()
+    use_metric_for_selection = (metric_higher_is_better and stop_strategy == "acc") or metric_name == "mae"
+
+    for epoch in range(epochs):
+        train_loss = train_graph_epoch(model, optimizer, train_loader, task_type, device)
+        val_loss, val_metric = evaluate_graph_loader(model, val_loader, task_type, metric_name, device)
+        test_loss, test_metric = evaluate_graph_loader(model, test_loader, task_type, metric_name, device)
+
+        if fold == 0:
+            wandb.log({
+                f"fold{fold}_train_loss": float(train_loss),
+                f"fold{fold}_val_loss": float(val_loss),
+                f"fold{fold}_test_loss": float(test_loss),
+                f"fold{fold}_val_{metric_name}": float(val_metric),
+                f"fold{fold}_test_{metric_name}": float(test_metric),
+            }, step=epoch)
+
+        if use_metric_for_selection:
+            improved = (val_metric > best_val_metric) if metric_higher_is_better else (val_metric < best_val_metric)
+        else:
+            improved = val_loss < best_val_loss
+
+        if improved:
+            best_val_metric = float(val_metric)
+            best_test_metric = float(test_metric)
+            best_val_loss = float(val_loss)
+            best_epoch = int(epoch)
+            bad_counter = 0
+        else:
+            bad_counter += 1
+
+        if bad_counter >= early_stopping:
+            break
+
+    wandb.log({
+        f"best_test_{metric_name}": float(best_test_metric),
+        f"best_val_{metric_name}": float(best_val_metric),
+        "best_epoch": int(best_epoch),
+    })
+
+    keep_running = True
+    return float(best_test_metric), float(best_val_metric), keep_running
+
+
 # ----------------------------- main -----------------------------
 if __name__ == "__main__":
     parser = get_parser()
@@ -465,6 +695,14 @@ if __name__ == "__main__":
         model_cls = DiscreteBundleSheafDiffusion
     elif args.model == "GeneralSheaf":
         model_cls = DiscreteGeneralSheafDiffusion
+    elif args.model == "ChebNet":
+        model_cls = ChebNet
+    elif args.model in ("ChebNetV2", "ChebNetII"):
+        model_cls = ChebNetV2
+    elif args.model in ("BernNet", "BerNet"):
+        model_cls = BernNet
+    elif args.model == "PolySpecGNN":
+        model_cls = PolySpecGNN
     elif args.model == "DiagSheafPolynomial":
         model_cls = DiscreteDiagSheafDiffusionPolynomial
     elif args.model == "BundleSheafPolynomial":
@@ -480,19 +718,27 @@ if __name__ == "__main__":
     else:
         dataset = get_dataset(args.dataset)
 
-    if args.evectors > 0:
+    if args.evectors > 0 and not is_graph_task_dataset(dataset):
         dataset = append_top_k_evectors(dataset, args.evectors)
+    elif args.evectors > 0 and is_graph_task_dataset(dataset):
+        raise ValueError("Graph-level LRGB datasets are not yet wired to append_top_k_evectors.")
 
     # ---------------- Enrich args ----------------
     args.sha = sha
-    args.graph_size = dataset[0].x.size(0)
-    args.input_dim = dataset[0].x.shape[1]
-    try:
-        args.output_dim = dataset.num_classes
-    except Exception:
-        args.output_dim = torch.unique(dataset[0].y).shape[0]
+    if is_graph_task_dataset(dataset):
+        args.graph_size = dataset.train[0].x.size(0)
+        args.input_dim = dataset.num_features
+        args.output_dim = dataset.out_channels
+        args.primary_metric = dataset.eval_metric
+    else:
+        args.graph_size = dataset[0].x.size(0)
+        args.input_dim = dataset[0].x.shape[1]
+        try:
+            args.output_dim = dataset.num_classes
+        except Exception:
+            args.output_dim = torch.unique(dataset[0].y).shape[0]
+        args.primary_metric = metric_name_for_dataset(args.dataset)
     args.device = torch.device(f"cuda:{args.cuda}" if torch.cuda.is_available() else "cpu")
-    args.primary_metric = metric_name_for_dataset(args.dataset)
 
     assert args.normalised or args.deg_normalised
     if args.sheaf_decay is None:
@@ -548,22 +794,31 @@ if __name__ == "__main__":
     results: List[List[float]] = []
     fold_summaries: List[Dict[str, Any]] = []
 
-    for fold in tqdm(range(int(args.folds))):
-        if not resource_analysis:
-            test_acc, best_val_acc, keep_running = run_exp_classic(wandb.config, dataset, model_cls, fold)
+    if is_graph_task_dataset(dataset):
+        if resource_analysis:
+            raise ValueError("resource_analysis is not yet implemented for graph-level training.")
+        for fold in tqdm(range(int(args.folds))):
+            test_acc, best_val_acc, keep_running = run_exp_graph(wandb.config, dataset, model_cls, fold)
             results.append([test_acc, best_val_acc])
             if not keep_running:
                 break
-        else:
-            test_acc, best_val_acc, keep_running, fold_summary = run_exp_resource(wandb.config, dataset, model_cls, fold)
-            results.append([test_acc, best_val_acc])
-            fold_summaries.append(fold_summary)
-            if not keep_running:
-                break
+    else:
+        for fold in tqdm(range(int(args.folds))):
+            if not resource_analysis:
+                test_acc, best_val_acc, keep_running = run_exp_classic(wandb.config, dataset, model_cls, fold)
+                results.append([test_acc, best_val_acc])
+                if not keep_running:
+                    break
+            else:
+                test_acc, best_val_acc, keep_running, fold_summary = run_exp_resource(wandb.config, dataset, model_cls, fold)
+                results.append([test_acc, best_val_acc])
+                fold_summaries.append(fold_summary)
+                if not keep_running:
+                    break
 
-    # ---------------- aggregate across folds (ACC) ----------------
-    test_acc_mean, val_acc_mean = np.mean(results, axis=0) * 100
-    test_acc_std = np.sqrt(np.var(results, axis=0)[0]) * 100
+    result_scale = 1.0 if args.primary_metric == "mae" else 100.0
+    test_acc_mean, val_acc_mean = np.mean(results, axis=0) * result_scale
+    test_acc_std = np.sqrt(np.var(results, axis=0)[0]) * result_scale
 
     wandb_results = {"test_acc": float(test_acc_mean), "val_acc": float(val_acc_mean), "test_acc_std": float(test_acc_std)}
     if args.primary_metric == "roc_auc":
@@ -571,6 +826,18 @@ if __name__ == "__main__":
             "test_roc_auc": float(test_acc_mean),
             "val_roc_auc": float(val_acc_mean),
             "test_roc_auc_std": float(test_acc_std),
+        })
+    elif args.primary_metric == "average_precision":
+        wandb_results.update({
+            "test_average_precision": float(test_acc_mean),
+            "val_average_precision": float(val_acc_mean),
+            "test_average_precision_std": float(test_acc_std),
+        })
+    elif args.primary_metric == "mae":
+        wandb_results.update({
+            "test_mae": float(test_acc_mean),
+            "val_mae": float(val_acc_mean),
+            "test_mae_std": float(test_acc_std),
         })
     wandb.log(wandb_results)
 
@@ -609,5 +876,3 @@ if __name__ == "__main__":
     print(f"{model_name} on {args.dataset} | SHA: {sha}")
     metric_text = metric_label(args.primary_metric)
     print(f"Test {metric_text}: {test_acc_mean:.4f} +/- {test_acc_std:.4f} | Val {metric_text}: {val_acc_mean:.4f}")
-
-
