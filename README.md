@@ -469,7 +469,6 @@ In the following, we present a **Hyperparameter Full Reference**:
 
 - Common heterophily datasets (e.g., **Texas**) are prepared by the scripts under `exp/scripts/`.
 - The PyG heterophilous benchmarks currently supported here include `roman_empire`, `amazon-ratings`, `minesweeper`, `tolokers`, and `questions`.
-- The filtered Yandex benchmarks `chameleon_filtered` and `squirrel_filtered` are also supported and download their `.npz` files from `yandex-research/heterophilous-graphs` on first use.
 - The official PyG `CityNetwork` datasets are also supported through `paris`, `shanghai`, `la`, and `london` (with the local city loader kept as a fallback), using deterministic transductive `10%/10%/80%` train/validation/test splits.
 - Matching sweep configs live under `exp/scripts/sweeps/` as `<dataset>_sweep.yaml`.
 - For `minesweeper`, `tolokers`, and `questions`, sweep selection and reported final results use ROC AUC (`val_roc_auc` / `test_roc_auc`) rather than accuracy.
@@ -477,6 +476,55 @@ In the following, we present a **Hyperparameter Full Reference**:
 
 ```bash
 python exp/run.py --dataset synthetic_exp  [other flags...]
+```
+
+### 9.1: CityNetwork Extraction on Cluster
+
+On some cluster environments, `torch_geometric.datasets.CityNetwork` may be unavailable even when the raw CityNetwork archives have already been downloaded under `datasets/city_networks_pyg/`. In that case, extract the archives into `datasets/city_networks/` so the local fallback loader can read the `.pt` files directly.
+
+The four supported CityNetwork datasets are:
+
+- `london`
+- `la`
+- `paris`
+- `shanghai`
+
+To extract all four datasets in one shot, run:
+
+```bash
+mkdir -p /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+
+for city in london la paris shanghai; do
+  tar -xzf "/home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/${city}/raw/${city}.tar.gz" \
+    -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+done
+```
+
+If you prefer to extract them explicitly one by one, run:
+
+```bash
+mkdir -p /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+
+tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/london/raw/london.tar.gz \
+  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+
+tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/la/raw/la.tar.gz \
+  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+
+tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/paris/raw/paris.tar.gz \
+  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+
+tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/shanghai/raw/shanghai.tar.gz \
+  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
+```
+
+You can then verify that the extraction succeeded with:
+
+```bash
+ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/london
+ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/la
+ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/paris
+ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/shanghai
 ```
 
 ---
@@ -533,8 +581,6 @@ See `LICENSE` for details.
 ## ACKNOWLEDGEMENTS
 
 Thanks to Leo-Minh Kustermann for his help in cleaning the code!
-
-
 
 
 
