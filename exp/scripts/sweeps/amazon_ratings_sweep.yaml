@@ -10,8 +10,8 @@ parameters:
   dataset:
     value: amazon-ratings
   model:
-    value: DiagSheafPolynomial
-
+    distribution: categorical
+    values: [ChebNet, ChebNetV2, BerNet, PolySpecGNN]
   polynomial_type:
     value: ChebyshevType1
   lambda_max_choice:
@@ -19,7 +19,6 @@ parameters:
   poly_layers_K:
     distribution: categorical
     values: [2, 3, 4, 5, 8, 12, 16]
-
   d:
     distribution: categorical
     values: [2, 3, 4, 5]

@@ -7,7 +7,7 @@ Stand-alone oversquashing experiment (Point 1: gradient-based influence vs hop d
 for:
   - 3 sheaf model families: diag / bundle / general
   - 2 variants each: NSD vs PolyNSD
-  - 3 datasets: Squirrel / Chameleon / PubMed
+  - one or more node-classification datasets
 
 What it does:
   1) Train each model (or load from ckpt if present)
@@ -102,6 +102,16 @@ def ensure_dir(path: str):
 
 def as_device(dev: str) -> torch.device:
     return torch.device(dev)
+
+
+def parse_dataset_list(raw_values: List[str]) -> List[str]:
+    datasets: List[str] = []
+    for raw in raw_values:
+        for item in raw.split(","):
+            name = item.strip()
+            if name:
+                datasets.append(name)
+    return datasets
 
 
 def make_default_cfg() -> Dict:
@@ -518,6 +528,12 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out_dir", type=str, default="oversquash_out")
     parser.add_argument("--device", type=str, default="cpu")
+    parser.add_argument(
+        "--datasets",
+        nargs="+",
+        default=["roman_empire", "amazon_ratings", "minesweeper"],
+        help="Dataset names to run, e.g. roman_empire amazon_ratings minesweeper",
+    )
 
     # training
     parser.add_argument("--epochs", type=int, default=300)
@@ -552,7 +568,9 @@ def main():
 
     device = as_device(args.device)
 
-    datasets = ["squirrel", "chameleon", "pubmed"]
+    datasets = parse_dataset_list(args.datasets)
+    if not datasets:
+        raise ValueError("No datasets provided. Pass at least one name via --datasets.")
     families = ["diag", "bundle", "general"]
     variants = ["nsd", "poly"]
 
