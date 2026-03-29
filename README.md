@@ -540,6 +540,9 @@ Then, we can plot them out:
 First thing first, we need to build the results with: 
 ```python visualizations/oversquashing.py   --out_dir visualizations/figures/oversquashing/   --device cuda:0   --epochs 300   --early_stopping 50   --max_hops 10   --num_targets 128   --target_split test   --layers_nsd 6   --layers_poly 2   --poly_layers_K 10   --hidden_channels 32   --dropout 0.3   --lr 0.01   --weight_decay 5e-4```
 
+To run the Tree-NeighborsMatch oversquashing benchmark from the bottleneck paper on the sheaf models in this repo, use:
+```python visualizations/tree_oversquashing.py --out_dir visualizations/figures/tree_oversquashing --device cuda:0 --models diag_sheaf bundle_sheaf general_sheaf --depths 2 3 4 5 6 7 8```
+
 ## 11: PolySpecGNN Baseline
 In order to run the baseline model, we will need to run: 
 ```wandb sweep models/tests_and_experiments/baseline/chebgnn_sweep.yaml```
@@ -581,7 +584,6 @@ See `LICENSE` for details.
 ## ACKNOWLEDGEMENTS
 
 Thanks to Leo-Minh Kustermann for his help in cleaning the code!
-
 
 
 
