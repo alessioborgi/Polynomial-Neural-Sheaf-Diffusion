@@ -469,6 +469,7 @@ In the following, we present a **Hyperparameter Full Reference**:
 
 - Common heterophily datasets (e.g., **Texas**) are prepared by the scripts under `exp/scripts/`.
 - The PyG heterophilous benchmarks currently supported here include `roman_empire`, `amazon-ratings`, `minesweeper`, `tolokers`, and `questions`.
+- The repo also supports a local `barbell` synthetic benchmark inspired by the Stable-ChebNet Barbell oversquashing experiment. Here `--num_nodes` is the clique size `n`, so the generated graph has `2n` nodes.
 - The official PyG `CityNetwork` datasets are also supported through `paris`, `shanghai`, `la`, and `london` (with the local city loader kept as a fallback), using deterministic transductive `10%/10%/80%` train/validation/test splits.
 - Matching sweep configs live under `exp/scripts/sweeps/` as `<dataset>_sweep.yaml`.
 - For `minesweeper`, `tolokers`, and `questions`, sweep selection and reported final results use ROC AUC (`val_roc_auc` / `test_roc_auc`) rather than accuracy.
@@ -476,6 +477,24 @@ In the following, we present a **Hyperparameter Full Reference**:
 
 ```bash
 python exp/run.py --dataset synthetic_exp  [other flags...]
+```
+
+To run the Barbell experiment adaptation in this repo with W&B logging:
+
+```bash
+ENTITY=your_wandb_entity MODEL=DiagSheaf sh exp/scripts/run_barbell.sh
+```
+
+For the polynomial variant:
+
+```bash
+ENTITY=your_wandb_entity MODEL=DiagSheafPolynomial sh exp/scripts/run_barbell.sh
+```
+
+To create a single W&B sweep covering both models:
+
+```bash
+wandb sweep exp/scripts/sweeps/barbell_sweep.yaml
 ```
 
 ### 9.1: CityNetwork Extraction on Cluster
@@ -584,8 +603,6 @@ See `LICENSE` for details.
 ## ACKNOWLEDGEMENTS
 
 Thanks to Leo-Minh Kustermann for his help in cleaning the code!
-
-
 
 
 

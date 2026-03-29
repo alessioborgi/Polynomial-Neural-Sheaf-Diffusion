@@ -45,6 +45,7 @@ from utils.resource_analysis import (
 )
 
 ROC_AUC_DATASETS = {"minesweeper", "tolokers", "questions"}
+NODE_REGRESSION_DATASETS = {"barbell"}
 
 
 # ----------------------------- helpers -----------------------------
@@ -69,7 +70,12 @@ def normalized_dataset_name(name: str) -> str:
 
 
 def metric_name_for_dataset(dataset_name: str) -> str:
-    return "roc_auc" if normalized_dataset_name(dataset_name) in ROC_AUC_DATASETS else "acc"
+    dataset_key = normalized_dataset_name(dataset_name)
+    if dataset_key in ROC_AUC_DATASETS:
+        return "roc_auc"
+    if dataset_key in NODE_REGRESSION_DATASETS:
+        return "mse"
+    return "acc"
 
 
 def metric_label(metric_name: str) -> str:
@@ -79,10 +85,14 @@ def metric_label(metric_name: str) -> str:
         return "AP"
     if metric_name == "mae":
         return "MAE"
+    if metric_name == "mse":
+        return "MSE"
     return "acc"
 
 
 def compute_metric_from_logits(logits: torch.Tensor, labels: torch.Tensor, mask: torch.Tensor, metric_name: str) -> float:
+    if metric_name == "mse":
+        return float(F.mse_loss(logits[mask], labels[mask].float()).item())
     if metric_name != "roc_auc":
         pred = logits[mask].max(1)[1]
         return pred.eq(labels[mask]).sum().item() / mask.sum().item()
@@ -108,7 +118,11 @@ GRAPH_CLASSIFICATION_MODELS = {
 
 
 def is_graph_task_dataset(dataset) -> bool:
-    return isinstance(dataset, GraphDatasetBundle) or getattr(dataset, "task_level", None) == "graph"
+    return getattr(dataset, "task_level", None) == "graph"
+
+
+def is_batched_node_task_dataset(dataset) -> bool:
+    return getattr(dataset, "task_level", None) == "node_batch"
 
 
 def graph_model_task_type(args, dataset: GraphDatasetBundle) -> str:
@@ -217,12 +231,67 @@ def train_graph_epoch(model, optimizer, loader, task_type: str, device: torch.de
     return total_loss / max(total_graphs, 1)
 
 
+def node_batch_loss(task_type: str, logits: torch.Tensor, y: torch.Tensor):
+    if task_type == "mse_regression":
+        return F.mse_loss(logits, y.float())
+    if task_type == "regression":
+        return F.l1_loss(logits, y.float())
+    raise NotImplementedError(f"Unsupported node-batch task type '{task_type}'.")
+
+
+def evaluate_node_batch_loader(model, loader, task_type: str, metric_name: str, device: torch.device):
+    model.eval()
+    total_loss = 0.0
+    total_batches = 0
+    preds, targets = [], []
+
+    with torch.no_grad():
+        for batch in loader:
+            batch = batch.to(device)
+            logits = model(batch)
+            loss = node_batch_loss(task_type, logits, batch.y)
+            total_loss += float(loss.item())
+            total_batches += 1
+            preds.append(logits.detach().cpu())
+            targets.append(batch.y.detach().cpu())
+
+    y_pred = torch.cat(preds, dim=0)
+    y_true = torch.cat(targets, dim=0)
+    if metric_name == "mse":
+        metric = float(F.mse_loss(y_pred, y_true.float()).item())
+    elif metric_name == "mae":
+        metric = float(F.l1_loss(y_pred, y_true.float()).item())
+    else:
+        raise NotImplementedError(f"Unsupported node-batch metric '{metric_name}'.")
+    avg_loss = total_loss / max(total_batches, 1)
+    return avg_loss, metric
+
+
+def train_node_batch_epoch(model, optimizer, loader, task_type: str, device: torch.device):
+    model.train()
+    total_loss = 0.0
+    total_batches = 0
+    for batch in loader:
+        batch = batch.to(device)
+        optimizer.zero_grad()
+        logits = model(batch)
+        loss = node_batch_loss(task_type, logits, batch.y)
+        loss.backward()
+        optimizer.step()
+        total_loss += float(loss.item())
+        total_batches += 1
+    return total_loss / max(total_batches, 1)
+
+
 # ----------------------------- train / eval -----------------------------
 def train(model, optimizer, data):
     model.train()
     optimizer.zero_grad()
-    out = model(data.x)[data.train_mask]
-    loss = F.nll_loss(out, data.y[data.train_mask])
+    out = model(data)[data.train_mask]
+    if metric_name_for_dataset(getattr(data, "dataset_name", "")) == "mse":
+        loss = F.mse_loss(out, data.y[data.train_mask].float())
+    else:
+        loss = F.nll_loss(out, data.y[data.train_mask])
     loss.backward()
     optimizer.step()
     del out
@@ -231,13 +300,28 @@ def train(model, optimizer, data):
 def test(model, data):
     model.eval()
     with torch.no_grad():
-        logits = model(data.x)
+        logits = model(data)
         dataset_metric = metric_name_for_dataset(getattr(data, "dataset_name", ""))
+        if not torch.isfinite(logits).all():
+            print("[warn] non-finite logits detected during evaluation; marking this epoch as unstable.")
+            if dataset_metric == "mse":
+                bad_metric = float("inf")
+            else:
+                bad_metric = 0.0
+            bad_loss = torch.tensor(float("inf"))
+            bad_preds = []
+            for _, mask in data("train_mask", "val_mask", "test_mask"):
+                bad_preds.append(torch.zeros(int(mask.sum().item()), dtype=torch.long))
+            return [bad_metric, bad_metric, bad_metric], bad_preds, [bad_loss, bad_loss, bad_loss]
         accs, losses, preds = [], [], []
         for _, mask in data("train_mask", "val_mask", "test_mask"):
-            pred = logits[mask].max(1)[1]
             acc = compute_metric_from_logits(logits, data.y, mask, dataset_metric)
-            loss = F.nll_loss(logits[mask], data.y[mask])
+            if dataset_metric == "mse":
+                pred = logits[mask]
+                loss = F.mse_loss(logits[mask], data.y[mask].float())
+            else:
+                pred = logits[mask].max(1)[1]
+                loss = F.nll_loss(logits[mask], data.y[mask])
             preds.append(pred.detach().cpu())
             accs.append(acc)
             losses.append(loss.detach().cpu())
@@ -263,6 +347,8 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
     primary_label = metric_label(primary_metric)
 
     model = model_cls(data.edge_index, args).to(aget(args, "device"))
+    if primary_metric == "mse":
+        model.task = "regression"
 
     sheaf_learner_params, other_params = model.grouped_parameters()
     optimizer = torch.optim.Adam([
@@ -278,9 +364,10 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
         }
     ])
 
-    best_val_acc = 0.0
+    metric_higher_is_better = primary_metric not in {"mse", "mae"}
+    best_val_acc = float("-inf") if metric_higher_is_better else float("inf")
     best_val_loss = float("inf")
-    test_acc = 0.0
+    test_acc = float("-inf") if metric_higher_is_better else float("inf")
     best_epoch = 0
     bad_counter = 0
 
@@ -291,6 +378,10 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
     for epoch in range(epochs):
         train(model, optimizer, data)
         [train_acc, val_acc, tmp_test_acc], preds, [train_loss, val_loss, tmp_test_loss] = test(model, data)
+
+        if not np.isfinite(val_acc) or not np.isfinite(float(val_loss)):
+            print(f"[warn] stopping fold {fold} early at epoch {epoch} because evaluation became non-finite.")
+            break
 
         # EXACTLY AS BEFORE: only fold 0, and with step=epoch
         if fold == 0:
@@ -306,7 +397,7 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
                 f"fold{fold}_tmp_test_loss": float(tmp_test_loss),
             }, step=epoch)
 
-        new_best = (val_acc > best_val_acc) if (stop_strategy == "acc") else (val_loss < best_val_loss)
+        new_best = ((val_acc > best_val_acc) if metric_higher_is_better else (val_acc < best_val_acc)) if (stop_strategy == "acc") else (val_loss < best_val_loss)
         if new_best:
             best_val_acc = float(val_acc)
             best_val_loss = float(val_loss)
@@ -348,7 +439,7 @@ def run_exp_classic(args, dataset, model_cls, fold: int) -> Tuple[float, float, 
         "best_epoch": int(best_epoch),
     })
 
-    keep_running = float(test_acc) >= float(aget(args, "min_acc", 0.0))
+    keep_running = True if not metric_higher_is_better else (float(test_acc) >= float(aget(args, "min_acc", 0.0)))
     return float(test_acc), float(best_val_acc), keep_running
 
 
@@ -398,6 +489,8 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
 
         # model
         model = model_cls(data.edge_index, args).to(device)
+        if primary_metric == "mse":
+            model.task = "regression"
 
         # One-shot MACs proxy
         macs = maybe_profile_macs_torchprofile(model, data.x)
@@ -424,9 +517,10 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
             }
         ])
 
-        best_val_acc = 0.0
+        metric_higher_is_better = primary_metric not in {"mse", "mae"}
+        best_val_acc = float("-inf") if metric_higher_is_better else float("inf")
         best_val_loss = float("inf")
-        test_acc = 0.0
+        test_acc = float("-inf") if metric_higher_is_better else float("inf")
         best_epoch = 0
         bad_counter = 0
 
@@ -509,7 +603,7 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
                 f"fold{fold}_torch_max_mem_reserved_gb": max_reserv_gb,
             })
 
-            improved = (val_acc > best_val_acc) if (stop_strategy == "acc") else (val_loss < best_val_loss)
+            improved = ((val_acc > best_val_acc) if metric_higher_is_better else (val_acc < best_val_acc)) if (stop_strategy == "acc") else (val_loss < best_val_loss)
             if improved:
                 best_val_acc = float(val_acc)
                 best_val_loss = float(val_loss)
@@ -557,7 +651,7 @@ def run_exp_resource(args, dataset, model_cls, fold: int) -> Tuple[float, float,
 
         wandb.log(fold_summary)
 
-        keep_running = float(test_acc) >= float(aget(args, "min_acc", 0.0))
+        keep_running = True if not metric_higher_is_better else (float(test_acc) >= float(aget(args, "min_acc", 0.0)))
         return float(test_acc), float(best_val_acc), keep_running, fold_summary
 
     finally:
@@ -668,6 +762,108 @@ def run_exp_graph(args, dataset: GraphDatasetBundle, model_cls, fold: int) -> Tu
     return float(best_test_metric), float(best_val_metric), keep_running
 
 
+def run_exp_node_batch(args, dataset: GraphDatasetBundle, model_cls, fold: int) -> Tuple[float, float, bool]:
+    device = normalize_device(aget(args, "device", "cpu"))
+    task_type = getattr(dataset, "task_type", "mse_regression")
+    metric_name = getattr(dataset, "eval_metric", "mse")
+    metric_higher_is_better = metric_name not in {"mse", "mae"}
+
+    run_seed = int(aget(args, "seed", 58)) + int(fold)
+    torch.manual_seed(run_seed)
+    np.random.seed(run_seed)
+    random.seed(run_seed)
+    if torch.cuda.is_available():
+        torch.cuda.manual_seed(run_seed)
+        torch.cuda.manual_seed_all(run_seed)
+
+    train_loader = DataLoader(
+        dataset.train,
+        batch_size=int(aget(args, "batch_size", 64)),
+        shuffle=True,
+        num_workers=int(aget(args, "num_workers", 0)),
+    )
+    val_loader = DataLoader(
+        dataset.val,
+        batch_size=int(aget(args, "eval_batch_size", aget(args, "batch_size", 64))),
+        shuffle=False,
+        num_workers=int(aget(args, "num_workers", 0)),
+    )
+    test_loader = DataLoader(
+        dataset.test,
+        batch_size=int(aget(args, "eval_batch_size", aget(args, "batch_size", 64))),
+        shuffle=False,
+        num_workers=int(aget(args, "num_workers", 0)),
+    )
+
+    sample = dataset.train[0]
+    model = model_cls(sample.edge_index, args).to(device)
+    model.task = "regression"
+
+    sheaf_learner_params, other_params = model.grouped_parameters()
+    optimizer = torch.optim.Adam([
+        {
+            "params": sheaf_learner_params,
+            "weight_decay": aget(args, "sheaf_decay"),
+            "lr": aget(args, "maps_lr") if aget(args, "maps_lr") is not None else aget(args, "lr"),
+        },
+        {
+            "params": other_params,
+            "weight_decay": aget(args, "weight_decay"),
+            "lr": aget(args, "lr"),
+        }
+    ])
+
+    best_val_metric = float("inf") if not metric_higher_is_better else float("-inf")
+    best_test_metric = float("inf") if not metric_higher_is_better else float("-inf")
+    best_val_loss = float("inf")
+    best_epoch = 0
+    bad_counter = 0
+
+    epochs = int(aget(args, "epochs", 600))
+    early_stopping = int(aget(args, "early_stopping", 200))
+    stop_strategy = str(aget(args, "stop_strategy", "loss")).lower()
+    use_metric_for_selection = stop_strategy == "acc"
+
+    for epoch in range(epochs):
+        train_loss = train_node_batch_epoch(model, optimizer, train_loader, task_type, device)
+        val_loss, val_metric = evaluate_node_batch_loader(model, val_loader, task_type, metric_name, device)
+        test_loss, test_metric = evaluate_node_batch_loader(model, test_loader, task_type, metric_name, device)
+
+        if fold == 0:
+            wandb.log({
+                f"fold{fold}_train_loss": float(train_loss),
+                f"fold{fold}_val_loss": float(val_loss),
+                f"fold{fold}_test_loss": float(test_loss),
+                f"fold{fold}_val_{metric_name}": float(val_metric),
+                f"fold{fold}_test_{metric_name}": float(test_metric),
+            }, step=epoch)
+
+        if use_metric_for_selection:
+            improved = (val_metric > best_val_metric) if metric_higher_is_better else (val_metric < best_val_metric)
+        else:
+            improved = val_loss < best_val_loss
+
+        if improved:
+            best_val_metric = float(val_metric)
+            best_test_metric = float(test_metric)
+            best_val_loss = float(val_loss)
+            best_epoch = int(epoch)
+            bad_counter = 0
+        else:
+            bad_counter += 1
+
+        if bad_counter >= early_stopping:
+            break
+
+    wandb.log({
+        f"best_test_{metric_name}": float(best_test_metric),
+        f"best_val_{metric_name}": float(best_val_metric),
+        "best_epoch": int(best_epoch),
+    })
+
+    return float(best_test_metric), float(best_val_metric), True
+
+
 # ----------------------------- main -----------------------------
 if __name__ == "__main__":
     parser = get_parser()
@@ -713,7 +909,7 @@ if __name__ == "__main__":
         raise ValueError(f"Unknown model {args.model}")
 
     # ---------------- Dataset ----------------
-    if args.dataset == "synthetic_exp":
+    if args.dataset in {"synthetic_exp", "barbell"}:
         dataset = get_synthetic_dataset(args.dataset, args)
     else:
         dataset = get_dataset(args.dataset)
@@ -725,7 +921,7 @@ if __name__ == "__main__":
 
     # ---------------- Enrich args ----------------
     args.sha = sha
-    if is_graph_task_dataset(dataset):
+    if is_graph_task_dataset(dataset) or is_batched_node_task_dataset(dataset):
         args.graph_size = dataset.train[0].x.size(0)
         args.input_dim = dataset.num_features
         args.output_dim = dataset.out_channels
@@ -733,10 +929,13 @@ if __name__ == "__main__":
     else:
         args.graph_size = dataset[0].x.size(0)
         args.input_dim = dataset[0].x.shape[1]
-        try:
-            args.output_dim = dataset.num_classes
-        except Exception:
-            args.output_dim = torch.unique(dataset[0].y).shape[0]
+        if normalized_dataset_name(args.dataset) in NODE_REGRESSION_DATASETS:
+            args.output_dim = 1
+        else:
+            try:
+                args.output_dim = dataset.num_classes
+            except Exception:
+                args.output_dim = torch.unique(dataset[0].y).shape[0]
         args.primary_metric = metric_name_for_dataset(args.dataset)
     args.device = torch.device(f"cuda:{args.cuda}" if torch.cuda.is_available() else "cpu")
 
@@ -802,6 +1001,14 @@ if __name__ == "__main__":
             results.append([test_acc, best_val_acc])
             if not keep_running:
                 break
+    elif is_batched_node_task_dataset(dataset):
+        if resource_analysis:
+            raise ValueError("resource_analysis is not yet implemented for batched node-level training.")
+        for fold in tqdm(range(int(args.folds))):
+            test_acc, best_val_acc, keep_running = run_exp_node_batch(wandb.config, dataset, model_cls, fold)
+            results.append([test_acc, best_val_acc])
+            if not keep_running:
+                break
     else:
         for fold in tqdm(range(int(args.folds))):
             if not resource_analysis:
@@ -816,7 +1023,7 @@ if __name__ == "__main__":
                 if not keep_running:
                     break
 
-    result_scale = 1.0 if args.primary_metric == "mae" else 100.0
+    result_scale = 1.0 if args.primary_metric in {"mae", "mse"} else 100.0
     test_acc_mean, val_acc_mean = np.mean(results, axis=0) * result_scale
     test_acc_std = np.sqrt(np.var(results, axis=0)[0]) * result_scale
 
@@ -838,6 +1045,12 @@ if __name__ == "__main__":
             "test_mae": float(test_acc_mean),
             "val_mae": float(val_acc_mean),
             "test_mae_std": float(test_acc_std),
+        })
+    elif args.primary_metric == "mse":
+        wandb_results.update({
+            "test_mse": float(test_acc_mean),
+            "val_mse": float(val_acc_mean),
+            "test_mse_std": float(test_acc_std),
         })
     wandb.log(wandb_results)
 

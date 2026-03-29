@@ -10,10 +10,8 @@ parameters:
   dataset:
     value: citeseer
   model:
-    value: BundleSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
-                                      #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
-                                      #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
-                                      #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
+    distribution: categorical
+    values: [ChebNet, ChebNetV2, BerNet, PolySpecGNN]
   
 
 
@@ -44,7 +42,7 @@ parameters:
     values: [2, 3, 4, 5]
   layers:
     distribution: categorical
-    values: [2, 3, 4, 5, 6, 7, 8, 16, 32, 64]
+    values: [2, 3, 4, 5, 6, 7, 8]
   hidden_channels:
     distribution: categorical
     values: [8, 16, 32]

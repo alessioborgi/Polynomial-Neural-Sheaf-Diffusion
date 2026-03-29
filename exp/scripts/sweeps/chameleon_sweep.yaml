@@ -10,16 +10,14 @@ parameters:
   dataset:
     value: chameleon
   model:
-    value: GeneralSheafPolynomial     # Possible values:: [DiagSheaf, BundleSheaf, GeneralSheaf,
-                                      #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
-                                      #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
-                                      #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
+    distribution: categorical
+    values: [ChebNet, ChebNetV2, BerNet, PolySpecGNN]
   
 
 
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:                    
-    value: ChebyshevType4             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
                                       #                    ChebyshevType4, ChebyshevInterpolation, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]

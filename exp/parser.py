@@ -78,6 +78,7 @@ def get_parser():
         'DiagSheafODEPolynomial', 'BundleSheafODEPolynomial', 'GeneralSheafODEPolynomial'
     ], default=None)
     parser.add_argument('--entity', type=str, default=None)
+    parser.add_argument('--wandb_project', type=str, default=None)
     parser.add_argument('--evectors', type=int, default=0,
                         help="Number of Laplacian PE eigenvectors to use.")
     parser.add_argument('--pooling', type=str,
@@ -145,6 +146,7 @@ def get_parser():
     parser.add_argument("--maps_lr", type=float, default=None)
     parser.add_argument("--classes_corr", type=list_of_floats, default=None)
     parser.add_argument("--num_nodes", type=int, default=200)
+    parser.add_argument("--samples", type=int, default=100)
     parser.add_argument("--num_classes", type=int, default=2)
     parser.add_argument("--het_coef", type=float, default=0.9)
     parser.add_argument("--edge_noise", type=float, default=0.05)

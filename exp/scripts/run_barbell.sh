@@ -1,0 +1,35 @@
+#!/bin/sh
+
+python -m exp.run \
+    --dataset=barbell \
+    --model="${MODEL:-DiagSheaf}" \
+    --wandb_project="${WANDB_PROJECT:-LongRange_Barbell}" \
+    --entity="${ENTITY}" \
+    --seed="${SEED:-58}" \
+    --epochs="${EPOCHS:-600}" \
+    --early_stopping="${EARLY_STOPPING:-200}" \
+    --batch_size="${BATCH_SIZE:-64}" \
+    --eval_batch_size="${EVAL_BATCH_SIZE:-64}" \
+    --samples="${SAMPLES:-100}" \
+    --lr="${LR:-0.001}" \
+    --weight_decay="${WEIGHT_DECAY:-0.0005}" \
+    --sheaf_decay="${SHEAF_DECAY:-0.0005}" \
+    --hidden_channels="${HIDDEN_CHANNELS:-128}" \
+    --layers="${LAYERS:-4}" \
+    --poly_layers_K="${POLY_LAYERS_K:-20}" \
+    --polynomial_type="${POLYNOMIAL_TYPE:-ChebyshevType1}" \
+    --lambda_max_choice="${LAMBDA_MAX_CHOICE:-analytic}" \
+    --d="${D:-1}" \
+    --normalised=True \
+    --deg_normalised=False \
+    --left_weights="${LEFT_WEIGHTS:-False}" \
+    --right_weights="${RIGHT_WEIGHTS:-False}" \
+    --use_act="${USE_ACT:-True}" \
+    --input_dropout="${INPUT_DROPOUT:-0.0}" \
+    --dropout="${DROPOUT:-0.0}" \
+    --use_embedding="${USE_EMBEDDING:-True}" \
+    --second_linear="${SECOND_LINEAR:-False}" \
+    --num_nodes="${NUM_NODES:-100}" \
+    --folds="${FOLDS:-1}" \
+    --stop_strategy="${STOP_STRATEGY:-loss}" \
+    --cuda="${CUDA_DEVICE:-0}"

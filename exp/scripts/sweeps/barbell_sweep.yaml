@@ -1,0 +1,87 @@
+name: barbell
+program: exp/run.py
+project: LongRange_Barbell
+method: grid
+
+metric:
+  name: best_val_mse
+  goal: minimize
+
+parameters:
+  dataset:
+    value: barbell
+  model:
+    distribution: categorical
+    values: [DiagSheaf, DiagSheafPolynomial]
+  seed:
+    value: 58
+  samples:
+    value: 10
+  polynomial_type:
+    value: ChebyshevType1
+  lambda_max_choice:
+    value: analytic
+  poly_layers_K:
+    distribution: categorical
+    values: [3,5,7,10,15,20]
+  d:
+    distribution: categorical
+    values: [2,3,4,5]
+  layers:
+    distribution: categorical
+    values: [2,3,4,5,6,7,8,10]
+  hidden_channels:
+    value: 128
+  lr:
+    value: 0.001
+  weight_decay:
+    value: 0.0005
+  sheaf_decay:
+    value: 0.0005
+  input_dropout:
+    value: 0.0
+  dropout:
+    value: 0.0
+  left_weights:
+    value: false
+  right_weights:
+    value: false
+  use_act:
+    value: true
+  second_linear:
+    value: false
+  use_embedding:
+    value: true
+  normalised:
+    value: true
+  deg_normalised:
+    value: false
+  sparse_learner:
+    value: false
+  edge_weights:
+    value: true
+  num_nodes:
+    value: 100
+  folds:
+    value: 1
+  epochs:
+    value: 600
+  early_stopping:
+    value: 200
+  batch_size:
+    value: 64
+  eval_batch_size:
+    value: 64
+  stop_strategy:
+    value: loss
+  cuda:
+    value: 0
+  wandb_project:
+    value: LongRange_Barbell
+
+command:
+  - ${env}
+  - python
+  - -u
+  - ${program}
+  - ${args}
