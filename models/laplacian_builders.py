@@ -166,7 +166,10 @@ class LaplacianBuilder(nn.Module):
         Recreate *this* builder with a new edge_index, forwarding only the
         kwargs that the specific builder's __init__ supports.
         """
-        ei = edge_index.to(getattr(self, 'edge_index', edge_index).device)
+        # Keep the refreshed builder on the device of the incoming graph.
+        # Using the previous builder device can silently move CUDA batches back to CPU
+        # and later break indexed gathers inside the Laplacian construction.
+        ei = edge_index
         cur_size = int(getattr(self, 'size', 0))
         max_id = (ei.max().item() + 1) if ei.numel() else 0
         new_size = max(cur_size, max_id)
@@ -571,7 +574,6 @@ class GeneralLaplacianBuilder(LaplacianBuilder):
 
         # 6) Return the edge index and weights, along with the saved tril maps (possibly normalized off-diagonal maps).
         return (edge_index, weights), saved_tril_maps
-
 
 
 
