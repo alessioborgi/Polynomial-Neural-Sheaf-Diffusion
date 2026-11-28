@@ -21,5 +21,4 @@ python -m exp.run \
     --use_act=True \
     --normalised=True \
     --edge_weights=True \
-    --sparse_learner=False \
-    --entity="${ENTITY}"
+    --sparse_learner=False

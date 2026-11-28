@@ -162,7 +162,6 @@ python -m exp.run \
 #     --use_epsilons=False \
 #     --use_embedding=True
 
-
 # python -m exp.run \
 #     --dataset=synthetic_exp \
 #     --d=3 \

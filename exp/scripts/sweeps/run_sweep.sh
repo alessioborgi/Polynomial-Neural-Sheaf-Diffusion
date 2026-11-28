@@ -1,45 +1,23 @@
-#!/bin/bash
-#SBATCH --job-name=polynomial_neural_sheaf_diffusion_ablation
-#SBATCH --partition=queue_dip_ingegneria
+#!/usr/bin/env bash
+#SBATCH --job-name=polynsd-sweep
 #SBATCH --gres=gpu:1
-#SBATCH --cpus-per-task=24
-#SBATCH --mem=400G
+#SBATCH --cpus-per-task=4
 #SBATCH --time=24:00:00
-#SBATCH --output=logs/polynsd_weep_sweep_%j.out
-#SBATCH --error=logs/polynsd_sweep_%j.err
-#SBATCH --account=diaghpc
+#SBATCH --output=logs/polynsd_%j.out
+#SBATCH --error=logs/polynsd_%j.err
 
-# Make sure logs directory exists
-mkdir -p logs
-
-# Load your environment (miniconda + myenv via .bashrc)
-#source ~/.bashrc
-CONDA_ROOT_PATH="/cm/shared/apps/linux-ubuntu22.04-zen2/miniconda3/24.3.0/4ycfox6czb6abkkr2x2bvs6gsmwnlqnn"
-
-# 2. EXPLICITLY initialize Conda for the current non-interactive shell
-source "$CONDA_ROOT_PATH/etc/profile.d/conda.sh"
-
-# 3. ACTIVATE the environment where 'wandb' is installed (likely 'base')
-conda activate esnn
-
-echo "===== ENV CHECK ====="
-echo "Host: $(hostname)"
-echo "Python: $(which python)"
-python - << 'EOF'
-import sys, torch
-print("Python:", sys.executable)
-print("Torch:", torch.__file__)
-EOF
-echo "====================="
-
-# Go to project directory
-#cd Polynomial-Sheaf-Diffusion/
-
-# Optional: ensure a dedicated HF cache on beegfs (overrides script default if you like)
-# export HF_HOME=/mnt/beegfs/home/fwani/.hf_cache
-
-echo ">>> Starting Polynomial Sheaf Diffusion Sweeping run..."
-
-wandb agent adavit/ChebyshevInterpolationSheafsBundle_PubMed/qrzdq54e
-
-echo ">>> Job finished."
+# Before sbatch: activate your environment and run mkdir -p logs.
+# Supply your cluster's account/partition with sbatch --account=... --partition=...
+set -euo pipefail
+if [[ $# -ne 1 || "$1" != */*/* ]]; then
+    echo "Usage: sbatch exp/scripts/sweeps/run_sweep.sh ENTITY/PROJECT/SWEEP_ID" >&2
+    exit 2
+fi
+cd "${SLURM_SUBMIT_DIR:-$(pwd)}"
+command -v wandb >/dev/null || { echo "Activate the Python environment before submission." >&2; exit 1; }
+export CUDA_VISIBLE_DEVICES="${CUDA_VISIBLE_DEVICES:-0}"
+if [[ -n "${SLURM_JOB_ID:-}" ]]; then
+    srun wandb agent "$1"
+else
+    exec wandb agent "$1"
+fi

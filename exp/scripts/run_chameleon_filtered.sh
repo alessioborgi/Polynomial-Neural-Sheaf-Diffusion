@@ -28,5 +28,4 @@ python -m exp.run \
     --stop_strategy=loss \
     --resource_analysis \
     --profile_flops \
-    --cuda=1 \
-    --entity="${ENTITY}"
+    --cuda=1

@@ -1,7 +1,5 @@
 #!/bin/sh
 
- # Possible models: [ DiagSheaf, BundleSheaf, GeneralSheaf, DiagSheafChebyshev, BundleSheafChebyshev, GeneralSheafChebyshev, EquivariantDiagSheaf, EquivariantBundleSheaf, EquivariantGeneralSheaf, EquivariantDiagSheafChebyshev] 
-
 python -m exp.run \
     --dataset=texas \
     --d=3 \
@@ -20,10 +18,8 @@ python -m exp.run \
     --deg_normalised=False \
     --sparse_learner=True \
     --lambda_max_choice="iterative" \
-    --chebyshev_layers_K=15 \
+    --poly_layers_K=15 \
     --early_stopping=200 \
     --weight_decay=0.005 \
     --folds=10 \
-    --cuda=0 \
-    --entity="${ENTITY}"
-    
+    --cuda=0

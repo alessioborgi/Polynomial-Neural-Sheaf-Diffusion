@@ -962,8 +962,8 @@ if __name__ == "__main__":
     print(f"Running with wandb account: {args.entity}")
     print(args)
 
-    # Use different default project names per mode if you want “exactly as before”
-    default_project = "Chameleon_BestResults_PolySD_vs_Standard" if not resource_analysis else "Convergence_Ablation_Chameleon"
+    # The CLI and WANDB_PROJECT environment variable can override this project.
+    default_project = "PolyNSD"
     project_name = getattr(args, "wandb_project", None) or default_project
 
     # ---------------- SINGLE W&B RUN ----------------

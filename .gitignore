@@ -1,44 +1,48 @@
-# ===============================
-# Python
-# ===============================
-**/__pycache__/
+# Python and local environments
+__pycache__/
 *.py[cod]
 *$py.class
 *.so
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+build/
+dist/
 
-# ===============================
-# Model Checkpoints
-# ===============================
+# Model checkpoints (models/ contains source code and must stay visible)
 checkpoints/
-models/
 *.ckpt
 *.pt
 *.pth
 *.onnx
 *.joblib
 
-# ===============================
-# Logs
-# ===============================
+# Downloaded data and generated outputs
+/data/
+/datasets/**/processed/
+/datasets/pos_encodings/
+/datasets/snap_patents/raw/snap_patents.mat
+/splits/arxiv_year_split_0.6_0.2_0.npz
+/splits/snap_patents_split_0.6_0.2_0.npz
+/visualizations/figures/
+/visualizations/results_dirichlet/
+outputs/
+
+# Logs and local credentials
 logs/
 *.log
 wandb/
 mlruns/
+.env
+.env.*
+!.env.example
 
-
-# ===============================
-# IDEs
-# ===============================
+# Editors and operating systems
 .vscode/
-
-# ===============================
-# OS Files
-# ===============================
+.idea/
 .DS_Store
 Thumbs.db
-datasets/snap_patents/raw/snap_patents.mat
-splits/arxiv_year_split_0.6_0.2_0.npz
-splits/snap_patents_split_0.6_0.2_0.npz
-visualizations/figures/
-visualizations/results_dirichlet/
-visualizations/csv_files/

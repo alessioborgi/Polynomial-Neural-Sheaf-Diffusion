@@ -1,14 +1,17 @@
-from distutils.util import strtobool
 import argparse
+import os
 
 
 def str2bool(x):
-    if type(x) == bool:
+    if isinstance(x, bool):
         return x
-    elif type(x) == str:
-        return bool(strtobool(x))
-    else:
-        raise ValueError(f'Unrecognised type {type(x)}')
+    if isinstance(x, str):
+        value = x.lower()
+        if value in {'y', 'yes', 't', 'true', 'on', '1'}:
+            return True
+        if value in {'n', 'no', 'f', 'false', 'off', '0'}:
+            return False
+    raise argparse.ArgumentTypeError(f'Expected a boolean value, got {x!r}')
 
 def list_of_ints(arg):
     return list(map(int, arg.split(',')))
@@ -77,8 +80,8 @@ def get_parser():
         # ODE polynomial
         'DiagSheafODEPolynomial', 'BundleSheafODEPolynomial', 'GeneralSheafODEPolynomial'
     ], default=None)
-    parser.add_argument('--entity', type=str, default=None)
-    parser.add_argument('--wandb_project', type=str, default=None)
+    parser.add_argument('--entity', type=str, default=os.environ.get('WANDB_ENTITY') or os.environ.get('ENTITY'))
+    parser.add_argument('--wandb_project', type=str, default=os.environ.get('WANDB_PROJECT'))
     parser.add_argument('--evectors', type=int, default=0,
                         help="Number of Laplacian PE eigenvectors to use.")
     parser.add_argument('--pooling', type=str,

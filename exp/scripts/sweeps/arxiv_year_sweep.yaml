@@ -14,12 +14,10 @@ parameters:
                                       #                    DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
                                       #                    DiagSheafODE, BundleSheafODE, GeneralSheafODE,
                                       #                    DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
-  
-
 
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
-  polynomial_type:                    
-    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3, 
+  polynomial_type:
+    value: ChebyshevType1             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3,
                                       #                    ChebyshevType4, ChebyshevInterpolation, Legendre, Gegenbauer, Jacobi]
   lambda_max_choice:
     value: analytic   # Possible values: ["iterative", "analytic"]
@@ -99,8 +97,6 @@ parameters:
   orth:
     distribution: constant
     value: "householder"
-  entity:
-    value: adavit
   cuda:
     value: 0
 

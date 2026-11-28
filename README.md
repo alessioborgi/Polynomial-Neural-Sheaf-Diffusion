@@ -1,612 +1,225 @@
 <div align="center">
 
-# <b>Polynomial Neural Sheaf Diffusion: A Spectral Polynomial Diffusion Approach on Cellular Sheaves
+# Polynomial Neural Sheaf Diffusion
+### A Spectral Filtering Approach on Cellular Sheaves
 
-[Alessio Borgi](https://scholar.google.com/citations?hl=it&user=Ds4ktdkAAAAJ)<sup>*,</sup><sup>1,</sup><sup>2</sup>, [Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ&hl=it&oi=ao)<sup>1</sup>, [Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ&hl=it&oi=ao)<sup>2</sup>
+[Alessio Borgi](https://scholar.google.com/citations?user=Ds4ktdkAAAAJ)<sup>1,2,†</sup>,
+[Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ)<sup>1</sup>,
+[Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ)<sup>2</sup>
 
-<sup>1</sup>Sapienza University of Rome, <sup>2</sup> University of Cambridge
+<sup>1</sup>Sapienza University of Rome · <sup>2</sup>University of Cambridge
+
 <p>
-  <a href="mailto:borgi@diag.uniroma1.it">borgi@diag.uniroma1.it</a>,
-  <a href="mailto:fsilvestri@diag.uniroma1.it">fsilvestri@diag.uniroma1.it</a>,
+  <a href="mailto:borgi@diag.uniroma1.it">borgi@diag.uniroma1.it</a> ·
+  <a href="mailto:fsilvestri@diag.uniroma1.it">fsilvestri@diag.uniroma1.it</a> ·
   <a href="mailto:pl219@cam.ac.uk">pl219@cam.ac.uk</a>
 </p>
 
-<p align="center"><sup>*</sup>Corresponding author</p>
-
-<!--- ### <b>[CVPR 2025](https://cvpr.thecvf.com/) [Workshop on AI for Creative Visual Content Generation, Editing, and Understanding](https://cveu.github.io/)
-      ### <b>[Published in 2025 IEEE-CVF Conference on Computer Vision and Pattern Recognition Workshops (CVPRW)](https://cveu.github.io/)
-      ### <b>[Official CVPR 2025 Workshop Procedings](https://cveu.github.io/)
--->
-
-</div>
-
+<p><sup>†</sup>Corresponding author</p>
 
 </div>
 
 <p align="center">
-  <!---
-  <a href="https://ieeexplore.ieee.org/document/11147719">
-    <img src="https://img.shields.io/badge/CVPR%202025-IEEE CVF CVPRW-blue" alt="CVPR 2025 Workshop Accepted" style="height: 25px; margin-right: 5px;">
-  </a>
-  -->
-  <a href="https://arxiv.org/html/2512.00242v1">
-    <img src="https://img.shields.io/badge/arXiv-2512.00242v1-orange" alt="arXiv" style="height: 25px; margin-right: 5px;">
-  </a>
-  <!---
-  <a href="https://alessioborgi.github.io/Z-SASLM.github.io/">
-    <img src="https://img.shields.io/badge/Website-Project-green?logo=githubpages&logoColor=white" alt="Website" style="height: 25px; margin-right: 5px;">
-  </a>
-  -->
-  <a href="https://huggingface.co/papers/2503.23234">
-    <img src="https://img.shields.io/badge/HuggingFace-Papers-blue?logo=huggingface" alt="Hugging Face" style="height: 25px; margin-right: 5px;">
-  </a>
-  <a href="https://www.researchgate.net/publication/390303255_Z-SASLM_Zero-Shot_Style-Aligned_SLI_Blending_Latent_Manipulation">
-    <img src="https://img.shields.io/badge/ResearchGate-Paper-00CCBB?logo=ResearchGate&logoColor=white" alt="ResearchGate" style="height: 25px; margin-right: 5px;">
-  </a>
-  <a href="https://paperswithcode.com/paper/z-saslm-zero-shot-style-aligned-sli-blending">
-    <img src="https://img.shields.io/badge/Papers%20with%20Code-Enabled-9cf?logo=paperswithcode&logoColor=white" alt="Papers with Code" style="height: 25px; margin-right: 5px;">
-  </a>
-  <a href="https://www.academia.edu/128519694/Z_SASLM_Zero_Shot_Style_Aligned_SLI_Blending_Latent_Manipulation">
-    <img src="https://img.shields.io/badge/Academia-Visit-blue" alt="Academia.edu" style="height: 25px;">
-  </a>
-</p>
-
-
----
-### Copyright © 2025 Alessio Borgi, Fabrizio Silvestri, Pietro Liò
-
-
-**Polynomial Sheaf Diffusion (PolySD)** is an optimisation of **Neural Sheaf Diffusion**, obtained by replacing fixed spectral filters with **orthogonal-polynomial spectral filters**. This lets you shape diffusion dynamics with families like **Chebyshev (Types I–IV), Legendre, Gegenbauer, and Jacobi**, on both **discrete** and **ODE (continuous-time)** sheaf diffusion variants, and across **Diagonal / Bundle / General** sheaf maps.
-
-This optimisation allows to reach new **state-of-the-art accuracy performances** in **both Homophilic** and **Heterophilic Benchmarks**, and using way **less number of parameters** with higher performances with respect to Neural Sheaf Diffusion, even with NSD having more layers or hidden channels.
-
-<p align="center">
-  <img width="605" height="952" alt="Screenshot 2025-11-04 at 22 39 36" src="https://github.com/user-attachments/assets/d9f3d7cb-adc4-477b-b144-fbeef52fe300" />
+  <a href="https://arxiv.org/abs/2512.00242"><img src="https://img.shields.io/badge/arXiv-2512.00242-B31B1B" alt="Paper on arXiv" height="25"></a>
+  <a href="https://github.com/alessioborgi/Polynomial-Neural-Sheaf-Diffusion"><img src="https://img.shields.io/badge/Code-GitHub-181717?logo=github" alt="Code" height="25"></a>
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white" alt="Python 3.10 environment" height="25"></a>
+  <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.8-EE4C2C?logo=pytorch&logoColor=white" alt="PyTorch 2.8 environment" height="25"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC0%201.0-lightgrey" alt="License: CC0 1.0" height="25"></a>
 </p>
 
 ---
 
-## Table of Contents
+## Overview
 
-- [1. Highlights](#highlights)
-- [2. Installation](#installation)
-- [3. Quick Start](#quick-start)
-- [4. Project Layout](#project-layout)
-- [5. Model Families](#model-families)
-- [6. Polynomial Filters](#polynomial-filters)
-- [7. Configuration (YAML) and CLI](#configuration-yaml-and-cli)
-- [8. Hyperparameter Sweeps with W&B](#hyperparameter-sweeps-with-wb)
-- [9. Datasets](#datasets)
-- [10. Citing](#citing)
-- [11. License](#license)
+Official implementation of [*Polynomial Neural Sheaf Diffusion: A Spectral Filtering Approach on Cellular Sheaves*](https://arxiv.org/abs/2512.00242).
 
----
+**PolyNSD** learns a spectral polynomial filter on a cellular sheaf Laplacian. A degree-`K` filter propagates information across up to `K` hops within a diffusion layer, while learned restriction maps encode relationships between adjacent nodes. Polynomial bases are evaluated through recurrences on a spectrally rescaled operator.
 
-## 1. Highlights
+The repository includes diagonal, orthogonal (bundle), and general restriction maps; discrete and continuous-time models; NSD and spectral GNN baselines; and experiments on node classification, graph prediction, and long-range propagation.
 
-- **Polynomial Spectral Filters**: Chebyshev Types I–IV, Legendre, Gegenbauer, Jacobi.
-- **Discrete & ODE (Continuous-time)** versions of Sheaf Diffusion.
-- **Three Sheaf-map Regimes**: Diagonal, Bundle, General.
-- **Heterophily-Ready**: Plug-and-play on benchmarks like **Texas**.
-- **W&B Sweeps**: Reproducible experiment management.
-- **Unit Tests**: Quick sanity checks (`pytest -v .`).
+## Installation
 
----
-
-## 2. Installation
-
-We used `CUDA 10.2`. Create and activate the environment:
+Run commands from the repository root. The environment files bootstrap **Python 3.10 and PyTorch 2.8**; `requirements.txt` supplies the shared experiment dependencies.
 
 ```bash
-conda env create --file=environment_gpu.yaml
-conda activate nsd
+git clone --branch main https://github.com/alessioborgi/Polynomial-Neural-Sheaf-Diffusion.git
+cd Polynomial-Neural-Sheaf-Diffusion
+
+# Linux/Windows CPU environment
+conda env create -f environment_cpu.yaml
+conda activate polynsd
+python -m pip install --no-build-isolation -r requirements.txt -f https://data.pyg.org/whl/torch-2.8.0+cpu.html
 ```
 
-- To use a different CUDA version, edit `environment_gpu.yaml`.
-- For **CPU-only**, use `environment_cpu.yaml` instead.
-
-Validate your setup:
+For **NVIDIA GPUs**, use `environment_gpu.yaml` and the matching CUDA 12.8 extensions:
 
 ```bash
-pytest -v .
+conda env create -f environment_gpu.yaml
+conda activate polynsd
+python -m pip install --no-build-isolation -r requirements.txt -f https://data.pyg.org/whl/torch-2.8.0+cu128.html
 ```
 
----
+For **Apple Silicon**, use `environment_mac_arm.yaml`, activate `polynsd`, then run `python -m pip install --no-build-isolation -r requirements.txt`. Native extensions may require Xcode Command Line Tools and compilation from source. The experiment runner uses CPU on macOS; it does not select MPS.
 
-## 3. Quick Start
-
-### Local run (without W&B)
-
-Disable W&B once:
+The three environment files are alternatives and use the same environment name. When changing PyTorch or CUDA, install matching `torch-scatter` and `torch-sparse` builds as described in the [PyG installation guide](https://pytorch-geometric.readthedocs.io/en/2.7.0/install/installation.html). `torch-householder` also needs a C++ compiler when no wheel is available. Build isolation is disabled so native extensions can use the PyTorch already installed in the environment.
 
 ```bash
-wandb disabled
+python -m pytest -q
 ```
 
-Run the provided **Texas** example:
+Some model tests load benchmark data and may download missing files. For CLI and launcher checks, run `python -m pytest tests -q`.
+
+## Quick start
+
+Run a small Texas experiment without a W&B account:
 
 ```bash
-sh ./exp/scripts/run_texas.sh
+WANDB_MODE=disabled python -m exp.run \
+  --dataset texas --model DiagSheafPolynomial \
+  --polynomial_type ChebyshevType1 --poly_layers_K 8 \
+  --d 3 --layers 2 --hidden_channels 16 \
+  --epochs 5 --folds 1 --cuda 0
 ```
 
-### With W&B (recommended)
-
-1) Log in:
+For the longer configured Texas run:
 
 ```bash
-wandb online
+WANDB_MODE=disabled sh exp/scripts/run_texas.sh
+```
+
+Enable W&B logging with `wandb login`, `export WANDB_ENTITY=your-account`, and `export WANDB_PROJECT=PolyNSD`. Omit `WANDB_MODE=disabled` when logging online, or use `WANDB_MODE=offline` to store runs locally. `--entity` and `--wandb_project` override the environment variables.
+
+`--cuda` is an index into visible GPUs. Use `--cuda 0` when one GPU is visible; CPU is selected automatically when CUDA is unavailable. For an explicit CPU run on a CUDA machine, set `CUDA_VISIBLE_DEVICES=""`.
+
+## Configuration
+
+Single runs use `argparse`: pass `--flag value` and inspect all options with `python -m exp.run --help`. Boolean arguments accept `true/false`, `yes/no`, or `1/0`. W&B sweep configurations live in [`exp/scripts/sweeps/`](exp/scripts/sweeps/).
+
+### Models: `--model`
+
+| Restriction maps | Discrete PolyNSD | Continuous-time PolyNSD | NSD baseline |
+|---|---|---|---|
+| Diagonal | `DiagSheafPolynomial` | `DiagSheafODEPolynomial` | `DiagSheaf`, `DiagSheafODE` |
+| Orthogonal (bundle) | `BundleSheafPolynomial` | `BundleSheafODEPolynomial` | `BundleSheaf`, `BundleSheafODE` |
+| General | `GeneralSheafPolynomial` | `GeneralSheafODEPolynomial` | `GeneralSheaf`, `GeneralSheafODE` |
+
+Spectral baselines: `ChebNet`, `ChebNetV2` (alias `ChebNetII`), `BernNet` (alias `BerNet`), and `PolySpecGNN`. Graph-level tasks currently support the discrete sheaf models and their polynomial variants.
+
+### Polynomial filters: `--polynomial_type`
+
+| Family | Value | Additional parameters |
+|---|---|---|
+| Chebyshev, types I–IV | `ChebyshevType1`, `ChebyshevType2`, `ChebyshevType3`, `ChebyshevType4` | `Chebyshev` aliases type I |
+| Chebyshev interpolation | `ChebyshevInterpolation` | Interpolation parameterization |
+| Legendre | `Legendre` | — |
+| Gegenbauer | `Gegenbauer` | `--gegenbauer_lambda > 0` |
+| Jacobi | `Jacobi` | `--jacobi_alpha > -1`, `--jacobi_beta > -1` |
+
+`--poly_layers_K` sets the polynomial degree. Use it in new commands; `--chebyshev_layers_K` is a legacy option. `--lambda_max_choice analytic` uses the model's spectral bound, while `iterative` estimates the largest eigenvalue with power iteration.
+
+### Main hyperparameters
+
+| Flag | Default | Meaning |
+|---|---|---|
+| `--d`, `--hidden_channels` | `2`, `20` | Stalk dimension and channels per stalk |
+| `--layers`, `--poly_layers_K` | `2`, `3` | Diffusion layers and polynomial degree |
+| `--polynomial_type` | `ChebyshevType1` | Polynomial basis |
+| `--input_dropout`, `--dropout` | `0`, `0` | Input and hidden dropout |
+| `--lr`, `--weight_decay` | `0.01`, `0.0005` | Adam learning rate and weight decay |
+| `--sheaf_decay` | Weight decay value | Separate decay for sheaf parameters |
+| `--epochs`, `--early_stopping` | `1500`, `200` | Training limit and patience |
+| `--stop_strategy` | `loss` | Validation-based selection: `loss` or `acc` |
+| `--seed`, `--folds` | `43`, `10` | Random seed and number of data splits |
+| `--normalised`, `--deg_normalised` | `true`, `false` | Laplacian normalization |
+| `--orth` | `householder` | Orthogonal map: `householder`, `cayley`, `matrix_exp`, `euler` |
+| `--pooling` | `mean` | Graph readout: `mean`, `max`, `add`, `attention`, `late_token` |
+| `--batch_size`, `--eval_batch_size` | `16`, `32` | Graph-task batch sizes |
+
+Continuous-time runs also need an integration method, for example `--int_method rk4 --step_size 0.1 --max_t 1.0`. Add `--resource_analysis` for runtime and memory logging; optional profiling packages are described in the [experiment guide](docs/experiments.md).
+
+## Datasets
+
+Select datasets with `--dataset`. Loaders and split handling are implemented in [`utils/heterophilic.py`](utils/heterophilic.py).
+
+| Group | Dataset names | Task / metric |
+|---|---|---|
+| WebKB | `texas`, `wisconsin`, `cornell` | Node classification / accuracy |
+| Citation networks | `cora`, `citeseer`, `pubmed`, `ogbn-arxiv` | Node classification / accuracy |
+| Wikipedia and Actor | `chameleon`, `squirrel`, `chameleon_filtered`, `squirrel_filtered`, `film` (alias `actor`), `wiki_cs` | Node classification / accuracy |
+| Heterophilous benchmarks | `roman_empire`, `amazon_ratings` | Node classification / accuracy |
+| Binary benchmarks | `minesweeper`, `tolokers`, `questions` | Node classification / ROC AUC |
+| Large graphs | `arxiv_year`, `snap_patents` | Node classification / accuracy |
+| City networks | `paris`, `shanghai`, `la`, `london` | Node classification / accuracy |
+| LRGB | `peptides_func`, `peptides_struct` | Graph prediction / AP or MAE |
+| Synthetic | `synthetic_exp`, `barbell` | Node classification / accuracy; batched node regression / MSE |
+
+Loaders download supported benchmarks into `datasets/` as needed. City networks use PyG's loader when available, with a fallback to local `.pt`, `.pth`, `.npz`, or dataset folders under `datasets/city_networks/`. Fixed splits in `splits/` are retained for reproducibility. The `texas_622`, `wisconsin_622`, `cornell_622`, and `film_622` aliases use random 60/20/20 splits.
+
+## Experiments and sweeps
+
+The YAML files are experiment configurations, not a guarantee of the paper's best settings. Inspect each file's `model`, dataset, polynomial family, and selection metric before launching; for example, `texas_sweep.yaml` currently sweeps spectral baselines. See the [experiment guide](docs/experiments.md) for PolyNSD sweeps, ablations, spectral plots, and long-range benchmarks.
+
+```bash
 wandb login
+export WANDB_ENTITY=your-account
+export WANDB_PROJECT=PolyNSD
+wandb sweep --entity "$WANDB_ENTITY" --project "$WANDB_PROJECT" exp/scripts/sweeps/texas_sweep.yaml
+
+# Use the complete path printed by wandb sweep:
+wandb agent ENTITY/PROJECT/SWEEP_ID
+
+# One agent per selected GPU (or CUDA_DEVICES=cpu for one CPU agent):
+CUDA_DEVICES=0,1 bash run_sweeps.sh ENTITY/PROJECT/SWEEP_ID
+
+# SLURM: activate the environment first, then supply your cluster settings.
+mkdir -p logs
+sbatch --account=YOUR_ACCOUNT --partition=YOUR_PARTITION \
+  exp/scripts/sweeps/run_sweep.sh ENTITY/PROJECT/SWEEP_ID
 ```
 
-2) Run the example (Texas):
+Node runs report aggregate validation and test metrics across the requested folds; graph tasks use their official splits. The runner's `--seed` default is 43. W&B run files are stored under `wandb/`; figure scripts write to their configured output directories.
 
-```bash
-export ENTITY=<WANDB_ACCOUNT_ID>
-sh ./exp/scripts/run_texas.sh
-```
+## Layout
 
-> Additional dataset scripts live in `exp/scripts/`.
-
----
-
-## 4. Project Layout
-
-```
+```text
 exp/
-  run.py                     # Entry point for single runs
-  scripts/
-    run_texas.sh             # Example run script
-    sweeps/                  # W&B sweep YAMLs
-
+├── run.py                       Node and graph experiment runner
+├── parser.py                    Shared command-line configuration
+├── run_polynsd_vs_nsd.py         Comparison and map-learning ablations
+└── scripts/                     Dataset launchers and W&B sweep definitions
 models/
-  disc_models.py             # Discrete *Polynomial* sheaf diffusion models
-  cont_models.py             # ODE (continuous) *Polynomial* sheaf diffusion models
-
-utils/
-  ...                        # Datasets, logging, transforms, helpers, etc.
+├── disc_models.py               Discrete sheaf models and spectral GNN baselines
+├── cont_models.py               Continuous-time sheaf models
+├── polynomial_sheaf_base.py     Polynomial bases and spectral scaling
+├── laplacian_builders.py        Sheaf Laplacian construction
+└── tests_and_experiments/       Model tests, spectral and CityNetwork benchmarks
+graph_classification/            Graph classifiers and pooling
+lib/                             Laplacian utilities and tests
+utils/                           Data loaders, linear algebra, resource monitoring
+datasets/                        Benchmark data and local caches
+splits/                          Fixed train/validation/test splits
+visualizations/                  Analysis scripts, result CSVs, and figures
+tests/                           Lightweight CLI regression tests
+docs/                            Experiment guide
+assets/references/               Research reference material
 ```
 
----
-
-## 5. Model Families
-
-Use the `--model` flag (or the `parameters.model.value` in sweeps) to select a variant.
-
-**Discrete (layered):**
-- `DiagSheafPolynomial` – Diagonal sheaf maps (fastest).
-- `BundleSheafPolynomial` – Block-structured (edge bundle) transports.
-- `GeneralSheafPolynomial` – Full general transports (most expressive).
-
-**Continuous-time (ODE):**
-- `DiagSheafODEPolynomial`  
-- `BundleSheafODEPolynomial`  
-- `GeneralSheafODEPolynomial`
-
-> Baselines (NSD): `DiagSheaf`, `BundleSheaf`, `GeneralSheaf`, and their `*ODE` counterparts (non-polynomial).
-
----
-
-## 6. Polynomial Filters
-
-PolySD applies a polynomial filter of degree `K` to a rescaled Laplacian operator. Indeed, every Polynomial Shead Diffusion layer, gets in input the sheaf laplacian (in its normalised or non normalised version), together with `lambda-max`, which is the upper bound of the spectrum. Its value depends on the typology of sheaf laplacian:
-- If `sheaf-laplacian=normalised`: The lambda max is set as:  `lambda-max = 2`, since the sepctrum is bounded in `[0,2]`.
-- If `sheaf-laplacian=unnormalised`: The lambda max gets the value depending on the choice we we here: 
-    - `lambda_max_choice=analytic` Uses a known bound (e.g., **2** for normalized Laplacians) or closed-form where available. It is based on the Gershgorin's Theorem. 
-    - `lambda_max_choice=iterative` Estimates \(\lambda_{\max}\) via power iteration, being a safer solution for **non-standard / sheaf Laplacians**.
-
-**Supported Orthogonal Families**
-
-| `polynomial_type`  | Symbol                   | Interval | Constraints                         |
-|--------------------|--------------------------|----------|-------------------------------------|
-| `ChebyshevType1`   | \(T_k\)                  | \([-1,1]\) | –                                   |
-| `ChebyshevType2`   | \(U_k\)                  | \([-1,1]\) | –                                   |
-| `ChebyshevType3`   | \(V_k\)                  | \([-1,1]\) | –                                   |
-| `ChebyshevType4`   | \(W_k\)                  | \([-1,1]\) | –                                   |
-| `Legendre`         | \(P_k\)                  | \([-1,1]\) | –                                   |
-| `Gegenbauer`       | \(C_k^{(\lambda)}\)      | \([-1,1]\) | `gegenbauer_lambda > 0`             |
-| `Jacobi`           | \(P_k^{(\alpha,\beta)}\) | \([-1,1]\) | `jacobi_alpha > -1`, `jacobi_beta > -1` |
-
-**Practical Tips**
-- Begin with `K ∈ {4, 8, 12}`; higher `K` increases capacity **and** cost.
-- Prefer `iterative` lambda for **General** sheaf Laplacians or custom operators.
-- Gegenbauer/Jacobi add response-shape control — scan a few values (e.g., λ ∈ {0.5, 1.0, 1.5}).
-- In `homophilic settings` prefer `smaller K`, while for `heterophilic settings` prefer `larger K`. 
-
----
-
-## 7: Configuration (YAML) and CLI
-
-The YAML configurations are already set and are **sweep-friendly**. The part that concerns the Polynomial Filters is shown here. Remember to comment/uncomment the gagenbauer and jacobi parameters when using their family.  
-
-```yaml
-name: texas
-program: exp/run.py
-method: random
-
-metric:
-  name: val_acc
-  goal: maximize
-
-parameters:
-  dataset:
-    value: texas
-  model:
-    value: GeneralSheafODEPolynomial     # Options:
-                                         # [DiagSheaf, BundleSheaf, GeneralSheaf,
-                                         #  DiagSheafPolynomial, BundleSheafPolynomial, GeneralSheafPolynomial,
-                                         #  DiagSheafODE, BundleSheafODE, GeneralSheafODE,
-                                         #  DiagSheafODEPolynomial, BundleSheafODEPolynomial, GeneralSheafODEPolynomial]
-
-  ########## POLYNOMIAL-ONLY PARAMETERS ####################################
-  polynomial_type:
-    value: ChebyshevType1                # [ChebyshevType1, ChebyshevType2, ChebyshevType3,
-                                         #  ChebyshevType4, Legendre, Gegenbauer, Jacobi]
-
-  lambda_max_choice:
-    value: analytic                      # ["iterative", "analytic"]
-
-  poly_layers_K:                         # Filter degree
-    distribution: categorical
-    values: [2, 3, 4, 5, 8, 12, 16]
-
-  # Enable these when using the respective families:
-  # gegenbauer_lambda:                    # Must be > 0
-  #   distribution: categorical
-  #   values: [0.5, 1.0, 1.5]
-  # jacobi_alpha:                         # Must be > -1
-  #   distribution: categorical
-  #   values: [-0.5, 0.0, 0.5, 1.0]
-  # jacobi_beta:                          # Must be > -1
-  #   distribution: categorical
-  #   values: [-0.5, 0.0, 0.5, 1.0]
-```
-
-### CLI one-liners
-
-Here follows some examples for running in one line, a single run.
-
-**Discrete, General sheaf, Legendre K=8 on Texas**
-```bash
-python exp/run.py \
-  --dataset texas \
-  --model GeneralSheafPolynomial \
-  --polynomial_type Legendre \
-  --poly_layers_K 8 \
-  --lambda_max_choice analytic
-```
-
-**ODE (continuous), General sheaf, Chebyshev Type I K=12 on Texas**
-```bash
-python exp/run.py \
-  --dataset texas \
-  --model GeneralSheafODEPolynomial \
-  --polynomial_type ChebyshevType1 \
-  --poly_layers_K 12 \
-  --lambda_max_choice analytic
-```
-
-**Gegenbauer (λ=1.0)**
-```bash
-python exp/run.py \
-  --dataset texas \
-  --model DiagSheafPolynomial \
-  --polynomial_type Gegenbauer \
-  --gegenbauer_lambda 1.0 \
-  --poly_layers_K 8 \
-  --lambda_max_choice iterative
-```
-
-**Jacobi (α=0.0, β=0.5)**
-```bash
-python exp/run.py \
-  --dataset texas \
-  --model BundleSheafPolynomial \
-  --polynomial_type Jacobi \
-  --jacobi_alpha 0.0 \
-  --jacobi_beta 0.5 \
-  --poly_layers_K 8 \
-  --lambda_max_choice iterative
-```
-
----
-
-## 8: Hyperparameter Sweeps with W&B
-
-**Create a sweep** (example project name `PolySD_Texas`): In order to find the best hyperparameter settings, it is useful to run a sweep and save them to your wandb account. 
-
-```bash
-export ENTITY=<WANDB_ACCOUNT_ID>
-wandb sweep --project PolySD_Texas exp/scripts/sweeps/texas_sweep.yaml
-```
-
-**Run on a single GPU:**
-
-```bash
-wandb agent <ENTITY>/<PROJECT>/<SWEEP_ID>
-```
-
-**Run on multiple GPUs:**
-
-```bash
-sh run_sweeps.sh <SWEEP_ID>
-```
-
-> **Note:** If W&B warns about `log_uniform` using `min/max`, switch to `log_uniform_values` in your YAML to specify limit values directly.
-
-
-In the following, we present a **Hyperparameter Full Reference**:
-
-> All flags are parsed in `exp/run.py` via `argparse`.  
-> **Booleans** accept `true/false`, `yes/no`, `1/0` (handled by `str2bool`).  
-> **Lists** use comma-separated values (e.g., `--classes_corr 0.1,0.3,0.6`).
-
-### 1) Optimisation
-
-| Flag | Type / Choices | Default | Description |
-|---|---|---:|---|
-| `--epochs` | int | `1500` | Number of training epochs. |
-| `--lr` | float | `0.01` | Learning rate. |
-| `--weight_decay` | float | `0.0005` | Optimizer weight decay (L2). |
-| `--sheaf_decay` | float or `None` | `None` | Optional decay/regularization for sheaf parameters. |
-| `--early_stopping` | int | `200` | Patience for early stopping. |
-| `--min_acc` | float | `0.0` | Minimum **test** acc on the first fold to continue training. |
-| `--stop_strategy` | `loss` \| `acc` | `loss` | Validation criterion used for early stopping. |
-
----
-
-### 2) Model Configuration
-
-| Flag | Type / Choices | Default | Description |
-|---|---|---:|---|
-| `--d` | int | `2` | Base fiber dimension. |
-| `--layers` | int | `2` | Number of diffusion layers. |
-| `--normalised` | bool | `True` | Use a **normalised** Laplacian. |
-| `--deg_normalised` | bool | `False` | Use a **degree-normalised** Laplacian. |
-| `--linear` | bool | `False` | Learn a new Laplacian at each step. |
-| `--hidden_channels` | int | `20` | Hidden channel size. |
-| `--input_dropout` | float | `0.0` | Dropout on inputs. |
-| `--dropout` | float | `0.0` | Dropout inside the network. |
-| `--left_weights` | bool | `True` | Apply left linear layer. |
-| `--right_weights` | bool | `True` | Apply right linear layer. |
-| `--add_lp` | bool | `False` | **Adds fixed high-pass filter** in the restriction maps. *(as in source help)* |
-| `--add_hp` | bool | `False` | **Adds fixed low-pass filter** in the restriction maps. *(as in source help)* |
-| `--use_act` | bool | `True` | Apply activation in the layer. |
-| `--second_linear` | bool | `False` | Add a second linear layer. |
-| `--orth` | `matrix_exp` \| `cayley` \| `householder` \| `euler` | `householder` | Parametrisation for the orthogonal group. |
-| `--sheaf_act` | str | `tanh` | Activation used in the sheaf learner. |
-| `--edge_weights` | bool | `True` | Learn edge weights for connection Laplacian. |
-| `--sparse_learner` | bool | `False` | Use sparse learner variant (if implemented). |
-
----
-
-### 3) Experiment Setup
-
-| Flag | Type / Choices | Default | Description |
-|---|---|---:|---|
-| `--dataset` | str | `texas` | Dataset name. |
-| `--seed` | int | `43` | Random seed. |
-| `--cuda` | int | `1` | CUDA device index. |
-| `--folds` | int | `10` | Number of cross-validation folds. |
-| `--model` | see list below | `None` | Model variant (discrete/ODE; diag/bundle/general; polynomial/non-polynomial). |
-| `--entity` | str or `None` | `None` | Weights & Biases entity (account/workspace). |
-| `--evectors` | int | `0` | Number of Laplacian positional-encoding eigenvectors to use. |
-
-**Allowed `--model` values**
-
-- **Discrete baseline:** `DiagSheaf`, `BundleSheaf`, `GeneralSheaf`  
-- **Discrete polynomial:** `DiagSheafPolynomial`, `BundleSheafPolynomial`, `GeneralSheafPolynomial`  
-- **ODE baseline:** `DiagSheafODE`, `BundleSheafODE`, `GeneralSheafODE`  
-- **ODE polynomial:** `DiagSheafODEPolynomial`, `BundleSheafODEPolynomial`, `GeneralSheafODEPolynomial`
-
----
-
-### 4) Polynomial Filters
-
-| Flag | Type / Choices | Default | Constraints / Notes |
-|---|---|---:|---|
-| `--lambda_max_choice` | `analytic` \| `iterative` | `analytic` | How to estimate/upper-bound λ\_max. Prefer `iterative` for sheaf Laplacians. |
-| `--polynomial_type` | `Chebyshev` \| `ChebyshevType1/2/3/4` \| `Legendre` \| `Gegenbauer` \| `Jacobi` | `ChebyshevType1` | Orthogonal family for spectral filtering. |
-| `--poly_layers_K` | int | `3` | Order \(K\) of the polynomial filter (preferred). |
-| `--chebyshev_layers_K` | int | `3` | **Deprecated** (legacy Chebyshev order; kept for compatibility). |
-| `--gegenbauer_lambda` | float | `1.0` | Gegenbauer λ; **must be > 0**. |
-| `--jacobi_alpha` | float | `0.0` | Jacobi α; **must be > −1**. |
-| `--jacobi_beta` | float | `0.0` | Jacobi β; **must be > −1**. |
-
-> **Tip:** For normalized Laplacians, `λ_max ≈ 2` → `--lambda_max_choice analytic` is often fine.  
-> For **sheaf Laplacians** or custom operators, prefer `--lambda_max_choice iterative`.
-
----
-
-### 5) ODE (Continuous-time) Controls
-
-| Flag | Type / Choices | Default | Description |
-|---|---|---:|---|
-| `--max_t` | float | `1.0` | Maximum integration time. |
-| `--int_method` | str | — | ODE solver: e.g., `dopri5`, `euler`, `rk4`, `midpoint`. |
-| `--step_size` | float | `1` | Fixed step size for fixed-step solvers. |
-| `--max_iters` | float | `100` | Maximum number of integration steps. |
-| `--adjoint_method` | str | `adaptive_heun` | Backward solver for adjoint pass. |
-| `--adjoint` | flag | `False` | Use adjoint ODE method to reduce memory footprint. |
-| `--adjoint_step_size` | float | `1` | Fixed step size for adjoint solvers. |
-| `--tol_scale` | float | `1.0` | Multiplier for absolute/relative tolerances. |
-| `--tol_scale_adjoint` | float | `1.0` | Multiplier for adjoint tolerances. |
-| `--max_nfe` | int | `1000` | Max number of function evaluations per epoch. |
-| `--no_early` | flag | `False` | Disable early stopping of the ODE integrator at test time. |
-| `--earlystopxT` | float | `3` | Multiplier for `T` to evaluate best model. |
-
----
-
-### 6) Synthetic / Legacy Experiment Controls
-
-| Flag | Type / Choices | Default | Description |
-|---|---|---:|---|
-| `--max_test_steps` | int | `100` | Max steps for `dopri5Early` test integrator (avoid OOM). |
-| `--maps_lr` | float or `None` | `None` | Optional separate LR for map parameters. |
-| `--classes_corr` | list\<float> | `None` | Class correlation vector (comma-separated). |
-| `--num_nodes` | int | `200` | Synthetic graph: number of nodes. |
-| `--num_classes` | int | `2` | Synthetic labels: number of classes. |
-| `--het_coef` | float | `0.9` | Heterophily coefficient. |
-| `--edge_noise` | float | `0.05` | Edge noise level. |
-| `--node_degree` | int | `10` | Target node degree. |
-| `--num_feats` | int | `10` | Number of node features. |
-| `--new_synth_data` | bool | `False` | Regenerate synthetic features. |
-| `--feat_noise` | float | `0.25` | Feature noise level. |
-| `--new_synth_edges` | bool | `False` | Regenerate synthetic edges. |
-| `--use_epsilons` | bool | `True` | Use epsilon regularization/offsets (if supported). |
-| `--use_embedding` | bool | `True` | Use feature embedding. |
-| `--ellipsoid_radius` | float | `1` | Synthetic ellipsoid radius. |
-| `--just_add_noise` | bool | `False` | Only add noise to the synthetic setup. |
-| `--ellipsoids` | bool | `True` | Use ellipsoids in synthetic generator. |
-| `--rotation_invariant_sheaf_learner` | bool | `False` | Use RotationInvariantSheafLearner (O(d) maps). |
-| `--node_edge_sims_time_dependent` | bool | `False` | Time-dependent node–edge similarity features (for rotation-invariant learner). |
-
-
-
-
----
-
-## 9: Datasets
-
-- Common heterophily datasets (e.g., **Texas**) are prepared by the scripts under `exp/scripts/`.
-- The PyG heterophilous benchmarks currently supported here include `roman_empire`, `amazon-ratings`, `minesweeper`, `tolokers`, and `questions`.
-- The repo also supports a local `barbell` synthetic benchmark inspired by the Stable-ChebNet Barbell oversquashing experiment. Here `--num_nodes` is the clique size `n`, so the generated graph has `2n` nodes.
-- The official PyG `CityNetwork` datasets are also supported through `paris`, `shanghai`, `la`, and `london` (with the local city loader kept as a fallback), using deterministic transductive `10%/10%/80%` train/validation/test splits.
-- Matching sweep configs live under `exp/scripts/sweeps/` as `<dataset>_sweep.yaml`.
-- For `minesweeper`, `tolokers`, and `questions`, sweep selection and reported final results use ROC AUC (`val_roc_auc` / `test_roc_auc`) rather than accuracy.
-- To generate synthetic data:
-
-```bash
-python exp/run.py --dataset synthetic_exp  [other flags...]
-```
-
-To run the Barbell experiment adaptation in this repo with W&B logging:
-
-```bash
-ENTITY=your_wandb_entity MODEL=DiagSheaf sh exp/scripts/run_barbell.sh
-```
-
-For the polynomial variant:
-
-```bash
-ENTITY=your_wandb_entity MODEL=DiagSheafPolynomial sh exp/scripts/run_barbell.sh
-```
-
-To create a single W&B sweep covering both models:
-
-```bash
-wandb sweep exp/scripts/sweeps/barbell_sweep.yaml
-```
-
-### 9.1: CityNetwork Extraction on Cluster
-
-On some cluster environments, `torch_geometric.datasets.CityNetwork` may be unavailable even when the raw CityNetwork archives have already been downloaded under `datasets/city_networks_pyg/`. In that case, extract the archives into `datasets/city_networks/` so the local fallback loader can read the `.pt` files directly.
-
-The four supported CityNetwork datasets are:
-
-- `london`
-- `la`
-- `paris`
-- `shanghai`
-
-To extract all four datasets in one shot, run:
-
-```bash
-mkdir -p /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-
-for city in london la paris shanghai; do
-  tar -xzf "/home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/${city}/raw/${city}.tar.gz" \
-    -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-done
-```
-
-If you prefer to extract them explicitly one by one, run:
-
-```bash
-mkdir -p /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-
-tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/london/raw/london.tar.gz \
-  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-
-tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/la/raw/la.tar.gz \
-  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-
-tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/paris/raw/paris.tar.gz \
-  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-
-tar -xzf /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks_pyg/shanghai/raw/shanghai.tar.gz \
-  -C /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks
-```
-
-You can then verify that the extraction succeeded with:
-
-```bash
-ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/london
-ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/la
-ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/paris
-ls /home/ab3352/Polynomial-Neural-Sheaf-Diffusion/datasets/city_networks/shanghai
-```
-
----
-
-## 9.5: Ablation Study: Dirichlet Energy Experiment
-First thing first, we need to build the results with: 
-```python visualizations/dirichlet.py collect  --device cuda:1```
-
-Then, we can plot them out:
-```python visualizations/dirichlet.py plot  --device cuda:1```
-
-## 10: Oversquashing Experiment
-First thing first, we need to build the results with: 
-```python visualizations/oversquashing.py   --out_dir visualizations/figures/oversquashing/   --device cuda:0   --epochs 300   --early_stopping 50   --max_hops 10   --num_targets 128   --target_split test   --layers_nsd 6   --layers_poly 2   --poly_layers_K 10   --hidden_channels 32   --dropout 0.3   --lr 0.01   --weight_decay 5e-4```
-
-To run the Tree-NeighborsMatch oversquashing benchmark from the bottleneck paper on the sheaf models in this repo, use:
-```python visualizations/tree_oversquashing.py --out_dir visualizations/figures/tree_oversquashing --device cuda:0 --models diag_sheaf bundle_sheaf general_sheaf --depths 2 3 4 5 6 7 8```
-
-## 11: PolySpecGNN Baseline
-In order to run the baseline model, we will need to run: 
-```wandb sweep models/tests_and_experiments/baseline/chebgnn_sweep.yaml```
-
-## 12: Long-Range Benchmark: City-Network
-In roder to run the benchmark CityNetwork, we will need to run: 
-```wandb sweep -p CityNetwork_Influence_RF models/tests_and_experiments/city_networks_long_range/long_range.yaml```
-
-## 13: Citing
-For citing the **Polynomial Sheaf Diffusion** paper:
-
-```
-@misc{polysd2025,
-  title={Polynomial Sheaf Diffusion},
-  author={Alessio Borgi and collaborators},
-  year={2025},
-  note={Code: https://github.com/<user>/Polynomial-Sheaf-Diffusion}
+## Citation
+
+```bibtex
+@misc{borgi2025polynsd,
+  title         = {Polynomial Neural Sheaf Diffusion: A Spectral Filtering Approach on Cellular Sheaves},
+  author        = {Alessio Borgi and Fabrizio Silvestri and Pietro Li\`{o}},
+  year          = {2025},
+  eprint        = {2512.00242},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.LG},
+  url           = {https://arxiv.org/abs/2512.00242}
 }
 ```
 
-This repository is based in part on the **Neural Sheaf Diffusion** paper:
+Builds on [Neural Sheaf Diffusion](https://github.com/twitter-research/neural-sheaf-diffusion) (Bodnar et al., 2022). Thanks to Leo-Minh Kustermann for his help cleaning the code.
 
-```
-@inproceedings{bodnar2022neural,
-  title={Neural Sheaf Diffusion: A Topological Perspective on Heterophily and Oversmoothing in {GNN}s},
-  author={Cristian Bodnar and Francesco Di Giovanni and Benjamin Paul Chamberlain and Pietro Li{\`o} and Michael M. Bronstein},
-  booktitle={Advances in Neural Information Processing Systems},
-  year={2022},
-  url={https://openreview.net/forum?id=vbPsD-BhOZ}
-}
-```
+## License
 
----
-
-## 11: License
-
-See `LICENSE` for details.
-
-## ACKNOWLEDGEMENTS
-
-Thanks to Leo-Minh Kustermann for his help in cleaning the code!
-
-
-
-
-
-
-
+See [LICENSE](LICENSE) for the repository's CC0 1.0 terms. Source files adapted from Neural Sheaf Diffusion retain their original copyright and Apache-2.0 notices.

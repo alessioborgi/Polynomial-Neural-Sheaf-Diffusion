@@ -22,5 +22,4 @@ python -m exp.run \
     --use_act=True \
     --normalised=True \
     --edge_weights=True \
-    --stop_strategy=acc \
-    --entity="${ENTITY}" 
+    --stop_strategy=acc

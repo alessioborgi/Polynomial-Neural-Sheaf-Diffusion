@@ -31,10 +31,6 @@ python -m exp.run \
     --cuda=1 \
     --entity="${ENTITY}" 
 
-
-
-
-
 ########################## PolySD VS NSD ##########################
 # python -m exp.run \
 #     --add_hp=1 \

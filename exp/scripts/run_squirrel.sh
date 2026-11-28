@@ -24,8 +24,6 @@ python -m exp.run \
     --stop_strategy=acc \
     --entity="${ENTITY}" 
 
-
-
 ########################## PolySD VS NSD ##########################
 # python -m exp.run \
 #     --add_hp=1 \
@@ -54,4 +52,3 @@ python -m exp.run \
 #     --stop_strategy=loss \
 #     --entity="${ENTITY}" \
 #     --cuda=0
-

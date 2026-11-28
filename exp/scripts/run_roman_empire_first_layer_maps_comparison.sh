@@ -60,5 +60,3 @@ python -m exp.run \
 python -m exp.run \
   "${COMMON_ARGS[@]}" \
   --model=DiagSheaf
-
-

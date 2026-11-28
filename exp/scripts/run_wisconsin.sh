@@ -24,8 +24,6 @@ python -m exp.run \
     --edge_weights=True \
     --entity="${ENTITY}"
 
-
-
 ################### CHEBYSHEV ANALYTIC/ITERATIVE ################### 
 # python -m exp.run \
 #     --add_hp=True \
@@ -48,7 +46,7 @@ python -m exp.run \
 #     --normalised=False \
 #     --deg_normalised=True \
 #     --lambda_max_choice="iterative" \
-#     --chebyshev_layers_K=15 \
+#     --poly_layers_K=15 \
 #     --sparse_learner=False \
 #     --edge_weights=True \
 #     --entity="${ENTITY}"

@@ -13,8 +13,6 @@ parameters:
     distribution: categorical
     values: [ChebNet, ChebNetV2, BerNet, PolySpecGNN, DiagSheaf, BundleSheaf, GeneralSheaf, PolyDiagSheaf, PolyBundleSheaf, PolyGeneralSheaf]
 
-
-
   ########## PARAMTERS ONLY USED BY (SOME) POLYNOMIAL MODELS #######################################################
   polynomial_type:
     value: ChebyshevType3             # Possible values: [ChebyshevType1, ChebyshevType2, ChebyshevType3,
@@ -67,7 +65,6 @@ parameters:
     distribution: categorical
     values: [1, 0]
 
-
   # required by your parser / asserts
   lr:
     value: 0.02
@@ -97,8 +94,6 @@ parameters:
   orth:
     distribution: constant
     value: "householder"
-  entity:
-    value: adavit
   cuda:
     value: 0
 
