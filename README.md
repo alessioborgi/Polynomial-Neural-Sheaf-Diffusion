@@ -4,22 +4,27 @@
 ### A Spectral Filtering Approach on Cellular Sheaves
 
 [Alessio Borgi](https://scholar.google.com/citations?user=Ds4ktdkAAAAJ)<sup>1,2,†</sup>,
-[Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ)<sup>1</sup>,
-[Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ)<sup>2</sup>
+[Fabrizio Silvestri](https://scholar.google.com/citations?user=pi985dQAAAAJ)<sup>2</sup>,
+[Pietro Liò](https://scholar.google.com/citations?user=4YhNJBEAAAAJ)<sup>1</sup>
 
-<sup>1</sup>Sapienza University of Rome · <sup>2</sup>University of Cambridge
+<sup>1</sup>University of Cambridge, United Kingdom · <sup>2</sup>Sapienza University, Italy
 
 <p>
-  <a href="mailto:borgi@diag.uniroma1.it">borgi@diag.uniroma1.it</a> ·
+  <a href="mailto:alessio.borgi@uniroma1.it">alessio.borgi@uniroma1.it</a> ·
+  <a href="mailto:ab3352@cam.ac.uk">ab3352@cam.ac.uk</a> ·
   <a href="mailto:fsilvestri@diag.uniroma1.it">fsilvestri@diag.uniroma1.it</a> ·
   <a href="mailto:pl219@cam.ac.uk">pl219@cam.ac.uk</a>
 </p>
 
 <p><sup>†</sup>Corresponding author</p>
 
+#### Forthcoming in Transactions on Machine Learning Research (TMLR)
+#### [Paper and reviews on OpenReview](https://openreview.net/forum?id=3pG3toq8vI)
+
 </div>
 
 <p align="center">
+  <a href="https://openreview.net/forum?id=3pG3toq8vI"><img src="https://img.shields.io/badge/TMLR-Forthcoming-1D5B79" alt="Forthcoming in TMLR" height="25"></a>
   <a href="https://arxiv.org/abs/2512.00242"><img src="https://img.shields.io/badge/arXiv-2512.00242-B31B1B" alt="Paper on arXiv" height="25"></a>
   <a href="https://github.com/alessioborgi/Polynomial-Neural-Sheaf-Diffusion"><img src="https://img.shields.io/badge/Code-GitHub-181717?logo=github" alt="Code" height="25"></a>
   <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.10-3776AB?logo=python&logoColor=white" alt="Python 3.10 environment" height="25"></a>
@@ -31,11 +36,17 @@
 
 ## Overview
 
-Official implementation of [*Polynomial Neural Sheaf Diffusion: A Spectral Filtering Approach on Cellular Sheaves*](https://arxiv.org/abs/2512.00242).
+Official implementation of [*Polynomial Neural Sheaf Diffusion: A Spectral Filtering Approach on Cellular Sheaves*](https://openreview.net/forum?id=3pG3toq8vI), forthcoming in **Transactions on Machine Learning Research (TMLR)**.
 
 **PolyNSD** learns a spectral polynomial filter on a cellular sheaf Laplacian. A degree-`K` filter propagates information across up to `K` hops within a diffusion layer, while learned restriction maps encode relationships between adjacent nodes. Polynomial bases are evaluated through recurrences on a spectrally rescaled operator.
 
 The repository includes diagonal, orthogonal (bundle), and general restriction maps; discrete and continuous-time models; NSD and spectral GNN baselines; and experiments on node classification, graph prediction, and long-range propagation.
+
+<p align="center">
+  <img src="assets/fig1_polynsd_architecture.png" width="100%" alt="Figure 1: PolyNSD architecture, from lifted node features and learned restriction maps to a sheaf Laplacian, polynomial spectral filtering, and a residual diffusion update.">
+</p>
+
+*Figure 1 from the TMLR manuscript: the PolyNSD architecture.*
 
 ## Installation
 
@@ -201,20 +212,19 @@ splits/                          Fixed train/validation/test splits
 visualizations/                  Analysis scripts, result CSVs, and figures
 tests/                           Lightweight CLI regression tests
 docs/                            Experiment guide
-assets/references/               Research reference material
+assets/                          Paper Figure 1 and research reference material
 ```
 
 ## Citation
 
 ```bibtex
-@misc{borgi2025polynsd,
-  title         = {Polynomial Neural Sheaf Diffusion: A Spectral Filtering Approach on Cellular Sheaves},
-  author        = {Alessio Borgi and Fabrizio Silvestri and Pietro Li\`{o}},
-  year          = {2025},
-  eprint        = {2512.00242},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.LG},
-  url           = {https://arxiv.org/abs/2512.00242}
+@article{borgi2026polynsd,
+  title   = {Polynomial Neural Sheaf Diffusion: A Spectral Filtering Approach on Cellular Sheaves},
+  author  = {Alessio Borgi and Fabrizio Silvestri and Pietro Li\`{o}},
+  journal = {Transactions on Machine Learning Research},
+  year    = {2026},
+  note    = {Forthcoming},
+  url     = {https://openreview.net/forum?id=3pG3toq8vI}
 }
 ```
 
